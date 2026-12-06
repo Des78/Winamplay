@@ -13,6 +13,14 @@
     <Product>Winamplay MP3 Player</Product>
     <!-- Framework-dependent builds may run on a newer installed .NET (e.g. 10) if 9 is missing. -->
     <RollForward>Major</RollForward>
+    <ApplicationIcon>Assets\Winamplay.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Regenerate with tools\make-icon.ps1 -->
+    <Resource Include="Assets\Winamplay.ico" />
+    <Resource Include="Assets\icon.png" />
+    <None Remove="Assets\icon-256.png" />
+  </ItemGroup>
 
 </Project>
