@@ -166,6 +166,7 @@ public partial class MainWindow : Window
         if (_current != null) _current.IsCurrent = false;
         _current = item;
         item.IsCurrent = true;
+        PlaylistBox.SelectedItem = item;
         PlaylistBox.ScrollIntoView(item);
 
         if (!_player.Open(item.Path, out var error))
