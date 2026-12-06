@@ -53,6 +53,9 @@ public sealed class PlaylistItem : INotifyPropertyChanged
     public string Display => string.IsNullOrWhiteSpace(Artist) ? Title : $"{Artist} - {Title}";
     public string DurationText => Duration is { } d ? MainWindow.FormatTime(d) : "";
 
+    // Used by screen readers / UI Automation as the list item's name.
+    public override string ToString() => Display;
+
     public void Apply(Mp3Info info)
     {
         if (!string.IsNullOrWhiteSpace(info.Title)) Title = info.Title!;

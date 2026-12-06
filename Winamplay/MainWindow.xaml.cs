@@ -488,7 +488,11 @@ public partial class MainWindow : Window
     // Playlist management
     // ===================================================================
 
-    void AddPaths(IEnumerable<string> paths)
+    /// <summary>
+    /// Adds files, folders (recursively) and M3U playlists. Items are inserted at
+    /// <paramref name="insertIndex"/> (in order), or appended when it is negative.
+    /// </summary>
+    List<PlaylistItem> AddPaths(IEnumerable<string> paths, int insertIndex = -1)
     {
         var files = new List<string>();
         foreach (var p in paths)
@@ -515,8 +519,10 @@ public partial class MainWindow : Window
         }
 
         var added = files.Select(f => new PlaylistItem(f)).ToList();
-        foreach (var item in added) _playlist.Add(item);
+        if (insertIndex < 0 || insertIndex > _playlist.Count) insertIndex = _playlist.Count;
+        foreach (var item in added) _playlist.Insert(insertIndex++, item);
         LoadMetadataInBackground(added);
+        return added;
     }
 
     static bool IsAudioFile(string path) =>
