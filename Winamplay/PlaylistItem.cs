@@ -56,7 +56,7 @@ public sealed class PlaylistItem : INotifyPropertyChanged
     // Used by screen readers / UI Automation as the list item's name.
     public override string ToString() => Display;
 
-    public void Apply(Mp3Info info)
+    public void Apply(TrackInfo info)
     {
         if (!string.IsNullOrWhiteSpace(info.Title)) Title = info.Title!;
         Artist = info.Artist;
