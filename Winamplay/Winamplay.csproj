@@ -8,9 +8,9 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>WinPlay</AssemblyName>
-    <RootNamespace>WinPlay</RootNamespace>
-    <Product>WinPlay MP3 Player</Product>
+    <AssemblyName>Winamplay</AssemblyName>
+    <RootNamespace>Winamplay</RootNamespace>
+    <Product>Winamplay MP3 Player</Product>
     <!-- Framework-dependent builds may run on a newer installed .NET (e.g. 10) if 9 is missing. -->
     <RollForward>Major</RollForward>
   </PropertyGroup>

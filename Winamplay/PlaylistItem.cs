@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace WinPlay;
+namespace Winamplay;
 
 public sealed class PlaylistItem : INotifyPropertyChanged
 {

@@ -1,4 +1,4 @@
-# WinPlay
+# Winamplay
 
 A compact, Winamp-style MP3 player for Windows, built with WPF on .NET 9. No third-party packages.
 
@@ -11,14 +11,14 @@ A compact, Winamp-style MP3 player for Windows, built with WPF on .NET 9. No thi
 - **Global media keys**: Play/Pause, Stop, Next and Previous work while the player is in the background. The player also appears in the Windows media flyout with title, artist and cover art
 - **Mouse wheel** over the player changes the volume
 - **Keyboard**: `Z` `X` `C` `V` `B` = prev / play / pause / stop / next, `Space` play/pause, `←` `→` seek 5 s, `+` `−` volume, `S` shuffle, `R` repeat, `Ctrl+O` open
-- Remembers playlist, volume, modes and window position (`%APPDATA%\WinPlay`)
+- Remembers playlist, volume, modes and window position (`%APPDATA%\Winamplay`)
 
 ## Build & run
 
 Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download) on Windows 10/11.
 
 ```powershell
-dotnet run --project WinPlay -c Release
+dotnet run --project Winamplay -c Release
 ```
 
 ## Standalone exe
@@ -27,13 +27,13 @@ dotnet run --project WinPlay -c Release
 .\publish.ps1
 ```
 
-This produces a self-contained, single-file `publish\WinPlay.exe` (~66 MB) that runs on any 64-bit Windows 10/11 PC without installing .NET.
+This produces a self-contained, single-file `publish\Winamplay.exe` (~66 MB) that runs on any 64-bit Windows 10/11 PC without installing .NET.
 
 ## Project layout
 
 | File | Purpose |
 |---|---|
-| `WinPlay/MainWindow.xaml(.cs)` | UI, playback, playlist, settings |
-| `WinPlay/Mp3Info.cs` | Dependency-free ID3v1/v2 tag, cover-art and MPEG header reader |
-| `WinPlay/MediaKeys.cs` | Global media keys (hotkeys, keyboard-hook fallback, Windows media session) |
-| `WinPlay/PlaylistItem.cs` | Playlist entry model |
+| `Winamplay/MainWindow.xaml(.cs)` | UI, playback, playlist, settings |
+| `Winamplay/Mp3Info.cs` | Dependency-free ID3v1/v2 tag, cover-art and MPEG header reader |
+| `Winamplay/MediaKeys.cs` | Global media keys (hotkeys, keyboard-hook fallback, Windows media session) |
+| `Winamplay/PlaylistItem.cs` | Playlist entry model |

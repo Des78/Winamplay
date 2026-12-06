@@ -1,9 +1,9 @@
-# Builds a self-contained, single-file WinPlay.exe into .\publish
+# Builds a self-contained, single-file Winamplay.exe into .\publish
 # The result runs on any 64-bit Windows 10/11 PC without installing .NET.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 Remove-Item -Recurse -Force "$root\publish" -ErrorAction SilentlyContinue
-dotnet publish "$root\WinPlay\WinPlay.csproj" -c Release -r win-x64 --self-contained true `
+dotnet publish "$root\Winamplay\Winamplay.csproj" -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true `

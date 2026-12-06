@@ -6,7 +6,7 @@ using System.Windows.Threading;
 using Windows.Media;
 using Windows.Storage.Streams;
 
-namespace WinPlay;
+namespace Winamplay;
 
 public enum MediaKey { PlayPause, Play, Pause, Stop, Next, Previous }
 
@@ -65,8 +65,8 @@ public sealed class MediaKeys : IDisposable
 
         var info = new List<string>();
 
-        // 1. Global hotkeys. WINPLAY_NO_HOTKEYS=1 skips them (for testing the other paths).
-        bool skipHotkeys = Environment.GetEnvironmentVariable("WINPLAY_NO_HOTKEYS") == "1";
+        // 1. Global hotkeys. WINAMPLAY_NO_HOTKEYS=1 skips them (for testing the other paths).
+        bool skipHotkeys = Environment.GetEnvironmentVariable("WINAMPLAY_NO_HOTKEYS") == "1";
         var claimed = new List<string>();
         foreach (var (id, vk, _, name) in Keys)
         {
@@ -76,7 +76,7 @@ public sealed class MediaKeys : IDisposable
         info.Add(claimed.Count == 0 ? "Hotkeys: all registered" : $"Hotkeys owned by another app: {string.Join(", ", claimed)}");
 
         // 2. Low-level hook for keys we couldn't register (skipped entirely if all registered).
-        if (_hookedVks.Count > 0 && Environment.GetEnvironmentVariable("WINPLAY_NO_HOOK") != "1")
+        if (_hookedVks.Count > 0 && Environment.GetEnvironmentVariable("WINAMPLAY_NO_HOOK") != "1")
         {
             _hookProc = HookCallback;
             _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _hookProc, GetModuleHandle(null), 0);
@@ -177,7 +177,7 @@ public sealed class MediaKeys : IDisposable
                 {
                     _keysDown.Remove(vk);
                 }
-                return new IntPtr(1); // swallow: WinPlay handles this key
+                return new IntPtr(1); // swallow: Winamplay handles this key
             }
         }
         return CallNextHookEx(_hook, nCode, wParam, lParam);

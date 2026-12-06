@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace WinPlay;
+namespace Winamplay;
 
 /// <summary>
 /// Minimal, dependency-free MP3 reader: ID3v2.2/2.3/2.4 + ID3v1 tags, embedded

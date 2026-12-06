@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WinPlay;
+namespace Winamplay;
 
 public partial class App : Application
 {

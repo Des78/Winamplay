@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace WinPlay;
+namespace Winamplay;
 
 public enum RepeatMode { Off, All, One }
 
@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png" };
 
     static readonly string DataDir =
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WinPlay");
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Winamplay");
     static readonly string StatePlaylist = System.IO.Path.Combine(DataDir, "playlist.m3u8");
     static readonly string SettingsFile = System.IO.Path.Combine(DataDir, "settings.ini");
 
@@ -338,7 +338,7 @@ public partial class MainWindow : Window
         AlbumArt.Source = img;
         ArtPlaceholder.Visibility = img == null ? Visibility.Visible : Visibility.Collapsed;
 
-        Title = $"{item.Display} - WinPlay";
+        Title = $"{item.Display} - Winamplay";
     }
 
     static byte[]? FindFolderCover(string audioPath)
@@ -569,14 +569,14 @@ public partial class MainWindow : Window
 
     void ClearNowPlaying()
     {
-        SetMarquee("WinPlay — drop MP3s here");
+        SetMarquee("Winamplay — drop MP3s here");
         AlbumText.Text = "";
         KbpsText.Text = "---";
         KhzText.Text = "--";
         ChannelText.Text = "";
         AlbumArt.Source = null;
         ArtPlaceholder.Visibility = Visibility.Visible;
-        Title = "WinPlay";
+        Title = "Winamplay";
         _mediaKeys?.ClearTrack();
     }
 
@@ -623,8 +623,27 @@ public partial class MainWindow : Window
     // Settings persistence
     // ===================================================================
 
+    /// <summary>One-time copy of settings saved under the app's previous name (WinPlay).</summary>
+    static void MigrateLegacySettings()
+    {
+        try
+        {
+            var legacy = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WinPlay");
+            if (Directory.Exists(DataDir) || !Directory.Exists(legacy)) return;
+            Directory.CreateDirectory(DataDir);
+            foreach (var file in Directory.GetFiles(legacy))
+                File.Copy(file, System.IO.Path.Combine(DataDir, System.IO.Path.GetFileName(file)));
+        }
+        catch
+        {
+            // Not critical: start with default settings.
+        }
+    }
+
     void LoadSettings()
     {
+        MigrateLegacySettings();
         try
         {
             if (File.Exists(SettingsFile))
