@@ -19,7 +19,8 @@ public enum RepeatMode { Off, All, One }
 
 public partial class MainWindow : Window
 {
-    static readonly string[] AudioExtensions = { ".mp3" };
+    static readonly string[] AudioExtensions = TrackInfoReader.SupportedExtensions;
+    static readonly string AudioPattern = string.Join(";", AudioExtensions.Select(e => "*" + e));
     static readonly string[] PlaylistExtensions = { ".m3u", ".m3u8" };
     static readonly string[] CoverNames = { "cover", "folder", "front", "album", "albumart" };
     static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png" };
@@ -29,11 +30,12 @@ public partial class MainWindow : Window
     static readonly string StatePlaylist = System.IO.Path.Combine(DataDir, "playlist.m3u8");
     static readonly string SettingsFile = System.IO.Path.Combine(DataDir, "settings.ini");
 
-    readonly MediaPlayer _player = new();
+    readonly AudioEngine _player = new();
     readonly ObservableCollection<PlaylistItem> _playlist = new();
     readonly DispatcherTimer _positionTimer;
     readonly DispatcherTimer _marqueeTimer;
     readonly Random _rng = new();
+    readonly DispatcherTimer _statusNoteTimer;
 
     PlaylistItem? _current;
     bool _isPlaying;
@@ -57,8 +59,10 @@ public partial class MainWindow : Window
         PlaylistBox.ItemsSource = _playlist;
         _playlist.CollectionChanged += Playlist_CollectionChanged;
 
-        _player.MediaOpened += Player_MediaOpened;
         _player.MediaEnded += Player_MediaEnded;
+
+        _statusNoteTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _statusNoteTimer.Tick += (_, _) => { _statusNoteTimer.Stop(); UpdateStatus(); };
         _player.MediaFailed += Player_MediaFailed;
 
         _positionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -160,19 +164,49 @@ public partial class MainWindow : Window
         if (_current != null) _current.IsCurrent = false;
         _current = item;
         item.IsCurrent = true;
+        PlaylistBox.ScrollIntoView(item);
 
-        _player.Open(new Uri(item.Path));
+        if (!_player.Open(item.Path, out var error))
+        {
+            HandlePlaybackFailure(error);
+            return;
+        }
         _player.Volume = VolumeSlider.Value / 100.0;
         _player.Play();
         _isPlaying = true;
         _isPaused = false;
+        _consecutiveFailures = 0;
+        UpdateTransportUi();
 
-        var info = Mp3Info.Read(item.Path, includePicture: true);
+        // Show what we know right away; tags and cover art (which may need Windows'
+        // metadata service) fill in when ready without blocking the UI.
+        var basic = new TrackInfo
+        {
+            Duration = _player.Duration,
+            SampleRate = _player.Format?.SampleRate ?? 0,
+            Channels = _player.Format?.Channels ?? 0,
+            Codec = System.IO.Path.GetExtension(item.Path).TrimStart('.').ToUpperInvariant(),
+        };
+        ShowNowPlaying(item, basic);
+        _ = LoadNowPlayingDetailsAsync(item, ++_nowPlayingToken);
+    }
+
+    int _nowPlayingToken;
+
+    async Task LoadNowPlayingDetailsAsync(PlaylistItem item, int token)
+    {
+        var info = await Task.Run(() => TrackInfoReader.Read(item.Path, includePicture: true));
+        if (token != _nowPlayingToken || _current != item) return; // another track started meanwhile
+
+        if (_player.Duration is { } d && d > TimeSpan.Zero) info.Duration = d; // the decoder knows best
+        if (_player.Format is { } fmt)
+        {
+            if (info.SampleRate == 0) info.SampleRate = fmt.SampleRate;
+            if (info.Channels == 0) info.Channels = fmt.Channels;
+        }
         item.Apply(info);
         ShowNowPlaying(item, info);
-
-        PlaylistBox.ScrollIntoView(item);
-        UpdateTransportUi();
+        UpdateStatus();
     }
 
     void Play()
@@ -280,18 +314,8 @@ public partial class MainWindow : Window
 
     TimeSpan CurrentDuration()
     {
-        if (_player.NaturalDuration.HasTimeSpan) return _player.NaturalDuration.TimeSpan;
+        if (_player.Duration is { } d && d > TimeSpan.Zero) return d;
         return _current?.Duration ?? TimeSpan.Zero;
-    }
-
-    void Player_MediaOpened(object? sender, EventArgs e)
-    {
-        _consecutiveFailures = 0;
-        if (_current != null && _player.NaturalDuration.HasTimeSpan)
-        {
-            _current.Duration = _player.NaturalDuration.TimeSpan;
-            UpdateStatus();
-        }
     }
 
     void Player_MediaEnded(object? sender, EventArgs e)
@@ -305,22 +329,33 @@ public partial class MainWindow : Window
         Next(auto: true);
     }
 
-    void Player_MediaFailed(object? sender, ExceptionEventArgs e)
+    void Player_MediaFailed(object? sender, Exception ex) => HandlePlaybackFailure(ex.Message);
+
+    /// <summary>Skips a track that can't be played (unless every track has failed) and says why.</summary>
+    void HandlePlaybackFailure(string? reason)
     {
         var name = _current != null ? System.IO.Path.GetFileName(_current.Path) : "file";
-        StatusText.Text = $"Cannot play {name}: {e.ErrorException?.Message}";
+        _isPlaying = false;
+        _isPaused = false;
         _consecutiveFailures++;
         if (_consecutiveFailures < _playlist.Count)
             Next(auto: true);
         else
             Stop();
+        UpdateTransportUi();
+
+        // Shown after Next() so the status refresh of the next track doesn't hide it.
+        StatusText.Text = $"Skipped {name} (unsupported or damaged file)";
+        System.Diagnostics.Debug.WriteLine($"Playback failed for {name}: {reason}");
+        _statusNoteTimer.Stop();
+        _statusNoteTimer.Start();
     }
 
     // ===================================================================
     // Display
     // ===================================================================
 
-    void ShowNowPlaying(PlaylistItem item, Mp3Info info)
+    void ShowNowPlaying(PlaylistItem item, TrackInfo info)
     {
         int number = _playlist.IndexOf(item) + 1;
         SetMarquee($"{number}. {item.Display}" + (item.Duration is { } d ? $" ({FormatTime(d)})" : ""));
@@ -330,7 +365,8 @@ public partial class MainWindow : Window
 
         KbpsText.Text = info.Bitrate > 0 ? info.Bitrate.ToString(CultureInfo.InvariantCulture) : "---";
         KhzText.Text = info.SampleRate > 0 ? (info.SampleRate / 1000).ToString(CultureInfo.InvariantCulture) : "--";
-        ChannelText.Text = info.SampleRate > 0 ? (info.IsMono ? "mono" : "stereo") + (info.IsVbr ? "  VBR" : "") : "";
+        var channels = info.Channels switch { 0 => "", 1 => "mono", 2 => "stereo", var n => $"{n}ch" };
+        ChannelText.Text = string.Join("  ", new[] { channels, info.IsVbr ? "VBR" : "", info.Codec }.Where(s => s.Length > 0));
 
         var bytes = info.Picture ?? FindFolderCover(item.Path);
         var img = bytes != null ? LoadImage(bytes) : null;
@@ -535,7 +571,7 @@ public partial class MainWindow : Window
         {
             foreach (var item in items)
             {
-                var info = Mp3Info.Read(item.Path, includePicture: false);
+                var info = TrackInfoReader.Read(item.Path, includePicture: false);
                 Dispatcher.InvokeAsync(() =>
                 {
                     if (!item.MetadataLoaded) item.Apply(info);
@@ -554,7 +590,8 @@ public partial class MainWindow : Window
     void UpdateStatus()
     {
         EmptyHint.Visibility = _playlist.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        StatusText.Text = _playlist.Count == 1 ? "1 track" : $"{_playlist.Count} tracks";
+        if (!_statusNoteTimer.IsEnabled) // keep a "Can't play …" note visible until it times out
+            StatusText.Text = _playlist.Count == 1 ? "1 track" : $"{_playlist.Count} tracks";
         var total = TimeSpan.FromTicks(_playlist.Sum(i => i.Duration?.Ticks ?? 0));
         TotalText.Text = total > TimeSpan.Zero ? FormatTime(total) : "";
     }
@@ -575,7 +612,7 @@ public partial class MainWindow : Window
 
     void ClearNowPlaying()
     {
-        SetMarquee("Winamplay — drop MP3s here");
+        SetMarquee("Winamplay — drop music here");
         AlbumText.Text = "";
         KbpsText.Text = "---";
         KhzText.Text = "--";
@@ -615,8 +652,8 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Add MP3 files",
-            Filter = "MP3 audio (*.mp3)|*.mp3|Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8|All files (*.*)|*.*",
+            Title = "Add audio files",
+            Filter = $"Audio files ({AudioPattern})|{AudioPattern}|Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8|All files (*.*)|*.*",
             Multiselect = true,
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -857,7 +894,7 @@ public partial class MainWindow : Window
 
     void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Add folder (MP3s are added recursively)", Multiselect = true };
+        var dlg = new OpenFolderDialog { Title = "Add folder (audio files are added recursively)", Multiselect = true };
         if (dlg.ShowDialog(this) == true) AddPaths(dlg.FolderNames);
     }
 

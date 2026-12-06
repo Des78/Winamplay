@@ -292,7 +292,7 @@
                                 SizeChanged="MarqueeCanvas_SizeChanged">
                             <StackPanel x:Name="MarqueePanel" Orientation="Horizontal">
                                 <TextBlock x:Name="MarqueeA" FontSize="13" Foreground="{StaticResource Accent}"
-                                           Text="Winamplay — drop MP3s here"/>
+                                           Text="Winamplay — drop music here"/>
                                 <TextBlock x:Name="MarqueeB" FontSize="13" Foreground="{StaticResource Accent}"
                                            Visibility="Collapsed"/>
                             </StackPanel>
@@ -403,7 +403,7 @@
 
                 <TextBlock x:Name="EmptyHint" Grid.Row="1" Foreground="#5E6370" TextAlignment="Center"
                            VerticalAlignment="Center" IsHitTestVisible="False" TextWrapping="Wrap" Margin="20"
-                           Text="Drag &amp; drop MP3 files or folders here&#x0a;or use + Files / + Folder"/>
+                           Text="Drag &amp; drop music files or folders here&#x0a;(MP3, FLAC, OGG, M4A, AAC, WAV, WMA)&#x0a;or use + Files / + Folder"/>
 
                 <!-- Insertion marker shown while dragging over the playlist -->
                 <Canvas x:Name="DropCanvas" Grid.Row="1" Margin="2,0,2,0" IsHitTestVisible="False" ClipToBounds="True">
