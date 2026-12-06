@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows 10 SDK target gives access to SystemMediaTransportControls (media keys / media flyout). -->
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WinPlay</AssemblyName>
+    <RootNamespace>WinPlay</RootNamespace>
+    <Product>WinPlay MP3 Player</Product>
+    <!-- Framework-dependent builds may run on a newer installed .NET (e.g. 10) if 9 is missing. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+</Project>
