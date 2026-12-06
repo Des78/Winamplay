@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         PlaylistBox.ItemsSource = _playlist;
         _playlist.CollectionChanged += Playlist_CollectionChanged;
 
+        _player.MediaOpened += Player_MediaOpened;
         _player.MediaEnded += Player_MediaEnded;
 
         _statusNoteTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
 
     void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        AudioEngine.CleanUpTempFiles();
         LoadSettings();
 
         var args = Environment.GetCommandLineArgs().Skip(1).Where(a => File.Exists(a) || Directory.Exists(a)).ToList();
@@ -175,16 +177,13 @@ public partial class MainWindow : Window
         _player.Play();
         _isPlaying = true;
         _isPaused = false;
-        _consecutiveFailures = 0;
         UpdateTransportUi();
 
         // Show what we know right away; tags and cover art (which may need Windows'
         // metadata service) fill in when ready without blocking the UI.
         var basic = new TrackInfo
         {
-            Duration = _player.Duration,
-            SampleRate = _player.Format?.SampleRate ?? 0,
-            Channels = _player.Format?.Channels ?? 0,
+            Duration = item.Duration,
             Codec = System.IO.Path.GetExtension(item.Path).TrimStart('.').ToUpperInvariant(),
         };
         ShowNowPlaying(item, basic);
@@ -199,11 +198,6 @@ public partial class MainWindow : Window
         if (token != _nowPlayingToken || _current != item) return; // another track started meanwhile
 
         if (_player.Duration is { } d && d > TimeSpan.Zero) info.Duration = d; // the decoder knows best
-        if (_player.Format is { } fmt)
-        {
-            if (info.SampleRate == 0) info.SampleRate = fmt.SampleRate;
-            if (info.Channels == 0) info.Channels = fmt.Channels;
-        }
         item.Apply(info);
         ShowNowPlaying(item, info);
         UpdateStatus();
@@ -316,6 +310,17 @@ public partial class MainWindow : Window
     {
         if (_player.Duration is { } d && d > TimeSpan.Zero) return d;
         return _current?.Duration ?? TimeSpan.Zero;
+    }
+
+    void Player_MediaOpened(object? sender, EventArgs e)
+    {
+        _consecutiveFailures = 0; // a file decoded, so the playlist isn't all unplayable
+        if (_current != null && _player.Duration is { } d && d > TimeSpan.Zero)
+        {
+            _current.Duration = d;
+            UpdatePositionUi();
+            UpdateStatus();
+        }
     }
 
     void Player_MediaEnded(object? sender, EventArgs e)

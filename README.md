@@ -4,15 +4,16 @@ A compact, Winamp-style music player for Windows, built with WPF on .NET 9.
 
 ## Supported formats
 
-| Format | Extensions | Decoder | Tags & cover art |
-|---|---|---|---|
-| MP3 | `.mp3` | NAudio | Built-in ID3v1/v2 reader |
-| FLAC | `.flac` | Windows Media Foundation | Built-in Vorbis comment / PICTURE reader |
-| Ogg Vorbis | `.ogg`, `.oga` | NVorbis (no codec install needed) | Vorbis comments, `METADATA_BLOCK_PICTURE` |
-| AAC / ALAC in MP4 | `.m4a` | Windows Media Foundation | Windows property system |
-| AAC (ADTS) | `.aac` | Windows Media Foundation | Windows property system, leading ID3 tag |
-| WAV | `.wav` | NAudio | Windows property system, ID3 chunk |
-| WMA | `.wma` | Windows Media Foundation | Windows property system |
+Playback goes through Windows itself (Media Foundation, via WPF's `MediaPlayer`), so no codecs or extra libraries are needed on Windows 10/11.
+
+| Format | Extensions | Tags & cover art |
+|---|---|---|
+| MP3 | `.mp3` | Built-in ID3v1/v2 reader |
+| FLAC | `.flac` | Built-in Vorbis comment / PICTURE reader |
+| AAC / ALAC in MP4 | `.m4a` | Windows property system |
+| AAC (ADTS) | `.aac` | Windows property system, ID3 |
+| WAV | `.wav` | Windows property system, ID3 chunk |
+| WMA | `.wma` | Windows property system |
 
 Files that can't be decoded are skipped, with a note in the status bar.
 
@@ -49,7 +50,7 @@ This produces a self-contained, single-file `publish\Winamplay.exe` (~66 MB) tha
 | File | Purpose |
 |---|---|
 | `Winamplay/MainWindow.xaml(.cs)` | UI, playback control, playlist, settings |
-| `Winamplay/AudioEngine.cs` | NAudio-based playback engine (decoder selection, seek, volume, end/error events) |
+| `Winamplay/AudioEngine.cs` | Playback engine on WPF's `MediaPlayer` (open, seek, volume, end/error events) |
 | `Winamplay/TrackInfo.cs` | Format-neutral metadata (tags, cover art, duration, bitrate) for every supported format |
 | `Winamplay/Mp3Info.cs` | Dependency-free ID3v1/v2 tag, cover-art and MPEG header reader |
 | `Winamplay/MediaKeys.cs` | Global media keys (hotkeys, keyboard-hook fallback, Windows media session) |
@@ -57,7 +58,3 @@ This produces a self-contained, single-file `publish\Winamplay.exe` (~66 MB) tha
 | `Winamplay/PlaylistDragDrop.cs` | Playlist reordering and drop-at-position |
 | `Winamplay/Assets/` | App icon. Regenerate with `tools/make-icon.ps1` |
 
-## Third-party libraries
-
-- [NAudio](https://github.com/naudio/NAudio) (MIT): audio output and decoding
-- [NAudio.Vorbis](https://github.com/naudio/Vorbis) / [NVorbis](https://github.com/NVorbis/NVorbis) (MIT): Ogg Vorbis decoding

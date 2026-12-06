@@ -26,7 +26,7 @@ public sealed class TrackInfo
 public static class TrackInfoReader
 {
     public static readonly string[] SupportedExtensions =
-        { ".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg", ".oga", ".wma" };
+        { ".mp3", ".wav", ".aac", ".m4a", ".flac", ".wma" };
 
     public static TrackInfo Read(string path, bool includePicture)
     {
@@ -37,7 +37,6 @@ public static class TrackInfoReader
             info = ext switch
             {
                 ".mp3" => FromMp3(path, includePicture),
-                ".ogg" or ".oga" => FromOgg(path, includePicture),
                 ".flac" => FromFlac(path, includePicture),
                 _ => FromWindows(path, includePicture),
             };
@@ -72,40 +71,6 @@ public static class TrackInfoReader
             Duration = m.Duration, Bitrate = m.Bitrate, SampleRate = m.SampleRate,
             Channels = m.SampleRate > 0 ? (m.IsMono ? 1 : 2) : 0, IsVbr = m.IsVbr, Codec = "MP3",
         };
-    }
-
-    // ---------------- OGG Vorbis ----------------
-
-    static TrackInfo FromOgg(string path, bool includePicture)
-    {
-        using var vr = new NVorbis.VorbisReader(path);
-        var tags = vr.Tags;
-        var info = new TrackInfo
-        {
-            Title = NullIfEmpty(tags.Title),
-            Artist = NullIfEmpty(tags.Artist),
-            Album = NullIfEmpty(tags.Album),
-            Duration = vr.TotalTime,
-            SampleRate = vr.SampleRate,
-            Channels = vr.Channels,
-            Bitrate = vr.NominalBitrate > 0 ? vr.NominalBitrate / 1000 : 0,
-            IsVbr = true,
-            Codec = "OGG",
-        };
-        if (includePicture)
-        {
-            // Cover art is stored as a base64 FLAC picture block in METADATA_BLOCK_PICTURE.
-            foreach (var b64 in tags.GetTagMulti("METADATA_BLOCK_PICTURE") ?? (IReadOnlyList<string>)Array.Empty<string>())
-            {
-                try
-                {
-                    var (type, data) = ParseFlacPicture(Convert.FromBase64String(b64), 0);
-                    if (data != null && (info.Picture == null || type == 3)) info.Picture = data;
-                }
-                catch { }
-            }
-        }
-        return info;
     }
 
     // ---------------- FLAC ----------------
@@ -192,7 +157,7 @@ public static class TrackInfoReader
         info.Artist ??= albumArtist;
     }
 
-    /// <summary>FLAC PICTURE block (also used base64-encoded in Ogg). Big-endian fields.</summary>
+    /// <summary>FLAC PICTURE block. Big-endian fields.</summary>
     static (int type, byte[]? data) ParseFlacPicture(byte[] b, int p)
     {
         int BE(int i) => (b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3];

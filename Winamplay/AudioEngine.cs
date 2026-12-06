@@ -1,71 +1,78 @@
 using System.IO;
-using NAudio.Vorbis;
-using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
+using System.Windows.Media;
 
 namespace Winamplay;
 
 /// <summary>
-/// Playback engine built on NAudio. Decoders:
-///  - .ogg  : NVorbis (managed, no codec install needed)
-///  - .wav  : NAudio's WAV reader (PCM / float), falling back to Media Foundation
-///  - others: Windows Media Foundation, which handles MP3, AAC, M4A (AAC/ALAC), FLAC and WMA.
+/// Playback engine on top of WPF's <see cref="MediaPlayer"/>, which decodes through Windows
+/// itself (Media Foundation). That covers MP3, AAC, M4A (AAC/ALAC), FLAC, WAV and WMA on
+/// Windows 10/11 with no extra libraries or codec installs.
+/// Opening is asynchronous: a file that can't be decoded is reported through
+/// <see cref="MediaFailed"/> shortly after <see cref="Open"/>.
 /// Must be created and used on the UI thread; events are raised on it.
 /// </summary>
 public sealed class AudioEngine : IDisposable
 {
-    WaveOutEvent? _output;
-    WaveStream? _reader;
-    Stream? _sourceStream; // owned stream for readers created from a stream
-    VolumeSampleProvider? _volumeProvider;
-    float _volume = 0.7f;
-    bool _stopRequested;
+    readonly MediaPlayer _player = new();
+    bool _hasMedia;
+    bool _ended;
+    string? _tempCopy; // tag-stripped copy of an .aac file, deleted on Close
+
+    /// <summary>Raised once the file is decoded and its duration is known.</summary>
+    public event EventHandler? MediaOpened;
 
     /// <summary>Raised when the track plays to the end.</summary>
     public event EventHandler? MediaEnded;
 
-    /// <summary>Raised when playback fails after a successful <see cref="Open"/>.</summary>
+    /// <summary>Raised when the file can't be opened or decoded.</summary>
     public event EventHandler<Exception>? MediaFailed;
 
-    public bool IsOpen => _reader != null;
-    public TimeSpan? Duration => _reader?.TotalTime;
-    public WaveFormat? Format => _reader?.WaveFormat;
+    public AudioEngine()
+    {
+        _player.MediaOpened += (_, _) => MediaOpened?.Invoke(this, EventArgs.Empty);
+        _player.MediaEnded += (_, _) => { _ended = true; MediaEnded?.Invoke(this, EventArgs.Empty); };
+        _player.MediaFailed += (_, e) => MediaFailed?.Invoke(this, e.ErrorException ?? new Exception("Unknown playback error"));
+    }
+
+    public bool IsOpen => _hasMedia;
+
+    /// <summary>Track length, or null until the file has been opened.</summary>
+    public TimeSpan? Duration => _player.NaturalDuration.HasTimeSpan ? _player.NaturalDuration.TimeSpan : null;
 
     public double Volume
     {
-        get => _volume;
-        set
-        {
-            _volume = (float)Math.Clamp(value, 0, 1);
-            if (_volumeProvider != null) _volumeProvider.Volume = _volume;
-        }
+        get => _player.Volume;
+        set => _player.Volume = Math.Clamp(value, 0, 1);
     }
 
     public TimeSpan Position
     {
-        get => _reader?.CurrentTime ?? TimeSpan.Zero;
+        get => _hasMedia ? _player.Position : TimeSpan.Zero;
         set
         {
-            if (_reader == null) return;
-            var max = _reader.TotalTime;
+            if (!_hasMedia) return;
             if (value < TimeSpan.Zero) value = TimeSpan.Zero;
-            if (max > TimeSpan.Zero && value > max) value = max;
-            try { _reader.CurrentTime = value; } catch { /* some streams can't seek */ }
+            if (Duration is { } max && value > max) value = max;
+            _player.Position = value;
+            _ended = false;
         }
     }
 
-    /// <summary>Opens a file for playback. Returns false (with an error message) if it can't be decoded.</summary>
+    /// <summary>Starts opening a file. Returns false (with an error message) only if it can't even be started.</summary>
     public bool Open(string path, out string? error)
     {
         Close();
         error = null;
         try
         {
-            _reader = CreateReader(path);
-            _volumeProvider = new VolumeSampleProvider(_reader.ToSampleProvider()) { Volume = _volume };
-            _output = new WaveOutEvent { DesiredLatency = 200, NumberOfBuffers = 3 };
-            _output.PlaybackStopped += Output_PlaybackStopped;
-            _output.Init(_volumeProvider);
+            // Windows rejects raw ADTS .aac files that start with an ID3 tag (common in the
+            // wild), so play a temporary copy without the tag.
+            if (Path.GetExtension(path).Equals(".aac", StringComparison.OrdinalIgnoreCase) && Id3TagSize(path) is > 0 and var tagSize)
+                path = _tempCopy = CopyWithoutPrefix(path, tagSize);
+
+            _player.Open(new Uri(path));
+            _hasMedia = true;
+            _ended = false;
             return true;
         }
         catch (Exception ex)
@@ -76,71 +83,61 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
-    WaveStream CreateReader(string path)
-    {
-        var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        if (ext is ".ogg" or ".oga")
-            return new VorbisWaveReader(path);
-
-        // Media Foundation rejects raw ADTS .aac files that start with an ID3 tag (common in
-        // the wild), so hand it a view of the file that begins after the tag.
-        if (ext == ".aac" && Id3TagSize(path) is > 0 and var tagSize)
-        {
-            _sourceStream = new OffsetStream(File.OpenRead(path), tagSize);
-            return new StreamMediaFoundationReader(_sourceStream);
-        }
-
-        if (ext == ".wav")
-        {
-            var wav = new WaveFileReader(path);
-            if (wav.WaveFormat.Encoding is WaveFormatEncoding.Pcm or WaveFormatEncoding.IeeeFloat or WaveFormatEncoding.Extensible)
-                return wav;
-            wav.Dispose(); // ADPCM, μ-law, …: let Media Foundation decode it
-        }
-
-        // MP3, AAC, M4A (AAC/ALAC), FLAC, WMA, and unusual WAVs
-        return new MediaFoundationReader(path);
-    }
-
     public void Play()
     {
-        if (_output == null) return;
-        if (_output.PlaybackState == PlaybackState.Stopped && _reader != null && _reader.CurrentTime >= _reader.TotalTime)
-            _reader.CurrentTime = TimeSpan.Zero; // replay after the end
-        _output.Play();
+        if (!_hasMedia) return;
+        if (_ended) { _player.Position = TimeSpan.Zero; _ended = false; } // replay after the end
+        _player.Play();
     }
 
     public void Pause()
     {
-        if (_output?.PlaybackState == PlaybackState.Playing) _output.Pause();
+        if (_hasMedia) _player.Pause();
     }
 
     public void Stop()
     {
-        if (_output == null) return;
-        if (_output.PlaybackState != PlaybackState.Stopped)
-        {
-            _stopRequested = true; // PlaybackStopped arrives later; don't treat it as "ended"
-            _output.Stop();
-        }
-        if (_reader != null) Position = TimeSpan.Zero;
+        if (!_hasMedia) return;
+        _player.Stop(); // also rewinds to the start
+        _ended = false;
     }
 
     public void Close()
     {
-        if (_output != null)
+        _player.Close();
+        _hasMedia = false;
+        _ended = false;
+        if (_tempCopy != null)
         {
-            _output.PlaybackStopped -= Output_PlaybackStopped;
-            try { _output.Stop(); } catch { }
-            _output.Dispose();
-            _output = null;
+            try { File.Delete(_tempCopy); } catch { /* still locked: cleaned up at next start */ }
+            _tempCopy = null;
         }
-        _reader?.Dispose();
-        _reader = null;
-        _sourceStream?.Dispose();
-        _sourceStream = null;
-        _volumeProvider = null;
-        _stopRequested = false;
+    }
+
+    static string TempDir => Path.Combine(Path.GetTempPath(), "Winamplay");
+
+    /// <summary>Removes temporary copies that are no longer in use (locked ones are skipped).</summary>
+    public static void CleanUpTempFiles()
+    {
+        try
+        {
+            if (Directory.Exists(TempDir))
+                foreach (var f in Directory.GetFiles(TempDir, "*.aac"))
+                    try { File.Delete(f); } catch { }
+        }
+        catch { }
+    }
+
+    static string CopyWithoutPrefix(string path, long skip)
+    {
+        CleanUpTempFiles(); // earlier copies the player has released by now
+        Directory.CreateDirectory(TempDir);
+        var target = Path.Combine(TempDir, Guid.NewGuid().ToString("N") + ".aac");
+        using var src = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var dst = File.Create(target);
+        src.Seek(skip, SeekOrigin.Begin);
+        src.CopyTo(dst);
+        return target;
     }
 
     /// <summary>Total size of a leading ID3v2 tag (header + body + optional footer), or 0.</summary>
@@ -148,52 +145,13 @@ public sealed class AudioEngine : IDisposable
     {
         try
         {
-            using var fs = File.OpenRead(path);
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             var h = new byte[10];
             if (fs.Read(h, 0, 10) != 10 || h[0] != 'I' || h[1] != 'D' || h[2] != '3') return 0;
             long size = ((h[6] & 0x7F) << 21) | ((h[7] & 0x7F) << 14) | ((h[8] & 0x7F) << 7) | (h[9] & 0x7F);
             return 10 + size + ((h[5] & 0x10) != 0 ? 10 : 0);
         }
         catch { return 0; }
-    }
-
-    /// <summary>Read-only view of a stream that starts at a fixed offset.</summary>
-    sealed class OffsetStream : Stream
-    {
-        readonly Stream _inner;
-        readonly long _offset;
-
-        public OffsetStream(Stream inner, long offset)
-        {
-            _inner = inner;
-            _offset = offset;
-            _inner.Position = offset;
-        }
-
-        public override bool CanRead => true;
-        public override bool CanSeek => true;
-        public override bool CanWrite => false;
-        public override long Length => _inner.Length - _offset;
-        public override long Position { get => _inner.Position - _offset; set => _inner.Position = value + _offset; }
-        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
-        public override long Seek(long offset, SeekOrigin origin) => origin switch
-        {
-            SeekOrigin.Begin => _inner.Seek(offset + _offset, SeekOrigin.Begin) - _offset,
-            SeekOrigin.Current => _inner.Seek(offset, SeekOrigin.Current) - _offset,
-            _ => _inner.Seek(offset, SeekOrigin.End) - _offset,
-        };
-        public override void Flush() { }
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        protected override void Dispose(bool disposing) { if (disposing) _inner.Dispose(); base.Dispose(disposing); }
-    }
-
-    void Output_PlaybackStopped(object? sender, StoppedEventArgs e)
-    {
-        bool requested = _stopRequested;
-        _stopRequested = false;
-        if (e.Exception != null) MediaFailed?.Invoke(this, e.Exception);
-        else if (!requested) MediaEnded?.Invoke(this, EventArgs.Empty);
     }
 
     public void Dispose() => Close();
