@@ -953,12 +953,17 @@ public partial class MainWindow : Window
 
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Hardware volume controls belong to Windows. Leave them unhandled so they
+        // adjust master volume without changing Winamplay's independent player volume.
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.VolumeUp or Key.VolumeDown or Key.VolumeMute) return;
+
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         if (ctrl && e.Key == Key.O) { OpenFiles(play: true); e.Handled = true; return; }
         if (ctrl && e.Key == Key.A) { PlaylistBox.SelectAll(); e.Handled = true; return; }
         if (Keyboard.Modifiers != ModifierKeys.None) return;
 
-        switch (e.Key)
+        switch (key)
         {
             case Key.Z: Previous(); break;
             case Key.X: Play(); break;
@@ -978,3 +983,4 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 }
+
