@@ -1,32 +1,17 @@
 # <img src="Winamplay/Assets/icon-256.png" width="40" align="top"> Winamplay
 
 A compact, Winamp-style music player for Windows, built with WPF on .NET 9.
-
-## Supported formats
-
-Playback goes through Windows itself (Media Foundation, via WPF's `MediaPlayer`), so no codecs or extra libraries are needed on Windows 10/11.
-
-| Format | Extensions | Tags & cover art |
-|---|---|---|
-| MP3 | `.mp3` | Built-in ID3v1/v2 reader |
-| FLAC | `.flac` | Built-in Vorbis comment / PICTURE reader |
-| AAC / ALAC in MP4 | `.m4a` | Windows property system |
-| AAC (ADTS) | `.aac` | Windows property system, ID3 |
-| WAV | `.wav` | Windows property system, ID3 chunk |
-| WMA | `.wma` | Windows property system |
-
-Files that can't be decoded are skipped, with a note in the status bar.
+Supported formats: MP3, WAV, WMA, AAC/M4A, FLAC.
 
 ## Features
 
 - **Now-playing display**: album art (embedded in the file, or `cover.jpg` / `folder.jpg` from the track's folder), large LCD-style time (click to toggle elapsed / remaining), scrolling title, artist and album, and bitrate, sample rate, channels, VBR and codec info
 - **Transport controls**: previous, play, pause, stop, next, open, click/drag seek bar, volume with mute, shuffle, repeat (off / all / one)
-- **Playlist**: add files or whole folders (recursive), double-click or Enter to play, Delete to remove, load/save M3U/M3U8, per-track and total durations
-- **Playlist drag & drop**: drag tracks up/down to reorder (multi-selection with Ctrl/Shift works too), and drop files or folders from Explorer at the exact position you want. A green line marks where they'll land
+- **Playlist**: add files or whole folders (recursive), double-click or Enter to play, Delete to remove, load/save M3U/M3U8, per-track and total durations, drag & drop
 - **Compact mode** (hide the playlist) and **always on top**
 - **Global media keys**: Play/Pause, Stop, Next and Previous work while the player is in the background. The player also appears in the Windows media flyout with title, artist and cover art
-- **Mouse wheel** over the player changes the volume
 - **Keyboard**: `Z` `X` `C` `V` `B` = prev / play / pause / stop / next, `Space` play/pause, `←` `→` seek 5 s, `+` `−` volume, `S` shuffle, `R` repeat, `Ctrl+O` open
+- **Mouse wheel** over the player changes the volume
 - Remembers playlist, volume, modes and window position (`%APPDATA%\Winamplay`)
 
 ## Build & run
