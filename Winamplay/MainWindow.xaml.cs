@@ -51,6 +51,7 @@ public partial class MainWindow : Window
     bool _marqueeScrolling;
     int _consecutiveFailures;
     int _blinkTick;
+    TimeSpan? _resumePositionAfterMove;
 
     public MainWindow()
     {
@@ -109,6 +110,17 @@ public partial class MainWindow : Window
     async void Assign_Click(object sender, RoutedEventArgs e)
     {
         if (PlaylistBox.SelectedItem is not PlaylistItem item) { MessageBox.Show(this, "Select a track first."); return; }
+        await AssignTrackAsync(item);
+    }
+
+    async void AssignCurrent_Click(object sender, RoutedEventArgs e)
+    {
+        if (_current == null) { MessageBox.Show(this, "No track is playing."); return; }
+        await AssignTrackAsync(_current);
+    }
+
+    async Task AssignTrackAsync(PlaylistItem item)
+    {
         LoadCollectionIndexes();
         var known = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Contains(CollectionCopyPath(c, item.Path, item.Artist)) == true).Select(c => c.Folder).ToList();
         var currentMain = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Folder ?? "";
@@ -123,6 +135,7 @@ public partial class MainWindow : Window
         try
         {
             var oldPath = item.Path; var wasCurrent = item == _current && (_isPlaying || _isPaused);
+            var resumePosition = wasCurrent ? _player.Position : TimeSpan.Zero;
             var main = win.MainLocation!;
             var destDir = Path.Combine(main.Folder, win.ArtistSubfolder ? SafeFolder(item.Artist) : "");
             var dest = Path.Combine(destDir, Path.GetFileName(oldPath));
@@ -156,7 +169,7 @@ public partial class MainWindow : Window
                 }
                 if (changed) { _collectionMembers[c.Folder] = members; CollectionIndex.Write(c, members); }
             }
-            if (wasCurrent && mainChanged) PlayIndex(_playlist.IndexOf(item));
+            if (wasCurrent && mainChanged) { _resumePositionAfterMove = resumePosition; PlayIndex(_playlist.IndexOf(item)); }
             StatusText.Text = "Track locations updated";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Assign track", MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -397,6 +410,11 @@ public partial class MainWindow : Window
         if (_current != null && _player.Duration is { } d && d > TimeSpan.Zero)
         {
             _current.Duration = d;
+            if (_resumePositionAfterMove is { } resume)
+            {
+                _player.Position = resume < d ? resume : TimeSpan.Zero;
+                _resumePositionAfterMove = null;
+            }
             UpdatePositionUi();
             UpdateStatus();
         }

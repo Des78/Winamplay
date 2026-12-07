@@ -303,7 +303,7 @@
                                    TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
 
                         <Button x:Name="LocationButton" Grid.Row="3" HorizontalAlignment="Left" Padding="0" BorderThickness="0"
-                                Background="Transparent" Foreground="#7D828E" FontSize="10" Click="Assign_Click"
+                                Background="Transparent" Foreground="#7D828E" FontSize="10" Click="AssignCurrent_Click"
                                 Content="Set locations" ToolTip="Click to assign main location and collections"/>
 
                         <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Bottom">
