@@ -240,6 +240,8 @@
                             ToolTip="Always on top" Click="Pin_Click"/>
                     <Button x:Name="CompactButton" Style="{StaticResource TitleButton}" Content="&#xE8FD;" AutomationProperties.Name="Toggle playlist"
                             ToolTip="Show/hide playlist (compact mode)" Click="Compact_Click"/>
+                    <Button Style="{StaticResource TitleButton}" Content="&#xE713;" AutomationProperties.Name="Library locations"
+                            ToolTip="Library locations" Click="Library_Click"/>
                     <Button Style="{StaticResource TitleButton}" Content="&#xE921;" ToolTip="Minimize" AutomationProperties.Name="Minimize"
                             Click="Minimize_Click"/>
                     <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" ToolTip="Close" AutomationProperties.Name="Close"
@@ -361,7 +363,6 @@
                 </Grid.RowDefinitions>
 
                 <WrapPanel Grid.Row="0" Margin="8,6,8,4">
-                    <Button Style="{StaticResource ToolButton}" Content="Library" Margin="0,0,4,0" Click="Library_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="Assign" Margin="0,0,4,0" Click="Assign_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="+ Files" Margin="0,0,4,0" Click="AddFiles_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="+ Folder" Margin="0,0,4,0" Click="AddFolder_Click"/>
