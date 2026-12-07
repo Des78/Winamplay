@@ -362,15 +362,26 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <WrapPanel Grid.Row="0" Margin="8,6,8,4">
-                    <Button Style="{StaticResource ToolButton}" Content="Assign" Margin="0,0,4,0" Click="Assign_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="+ Files" Margin="0,0,4,0" Click="AddFiles_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="+ Folder" Margin="0,0,4,0" Click="AddFolder_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="Remove" Margin="0,0,4,0" Click="Remove_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="Clear" Margin="0,0,4,0" Click="Clear_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="Load" Margin="0,0,4,0" Click="LoadList_Click"/>
-                    <Button Style="{StaticResource ToolButton}" Content="Save" Click="SaveList_Click"/>
-                </WrapPanel>
+                <Grid Grid.Row="0" Margin="8,6,8,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel Grid.Column="0" Margin="0">
+                        <Button Style="{StaticResource ToolButton}" Content="+" ToolTip="Add Files"  Margin="0,0,4,0" Click="AddFiles_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="++" ToolTip="Add Folder"  Margin="0,0,4,0" Click="AddFolder_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="-" ToolTip="Remove item from list"  Margin="0,0,4,0" Click="Remove_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="--" ToolTip="Clear Playlist"  Margin="0,0,4,0" Click="Clear_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="*" ToolTip="Library Assignment" Margin="0,0,4,0" Click="Assign_Click"/>
+                    </WrapPanel>
+                    <WrapPanel Grid.Column="1" Margin="0">
+                        <Button Style="{StaticResource ToolButton}" Content="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="13" ToolTip="Load Playlist" AutomationProperties.Name="Load playlist" Margin="0,0,4,0" Click="LoadList_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="13" ToolTip="Save Playlist" AutomationProperties.Name="Save playlist" Click="SaveList_Click"/>
+                    </WrapPanel>
+
+                </Grid>
+                
+
 
                 <ListBox x:Name="PlaylistBox" Grid.Row="1" Background="Transparent" BorderThickness="0"
                          Foreground="#C9CCD4" SelectionMode="Extended" Margin="2,0,2,0"
