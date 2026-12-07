@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Winamplay;
 
-/// <summary>Collection membership stored as a relative-path M3U in each collection folder.</summary>
+/// <summary>Collection membership stored as paths to main-library files in each collection M3U.</summary>
 public static class CollectionIndex
 {
     public static string PlaylistPath(LibraryLocation collection) => Path.Combine(collection.Folder, ".winamplay.m3u8");
@@ -27,7 +27,13 @@ public static class CollectionIndex
         Directory.CreateDirectory(collection.Folder);
         var playlist = PlaylistPath(collection);
         var temp = playlist + ".tmp";
-        File.WriteAllLines(temp, new[] { "#EXTM3U" }.Concat(files.Select(f => Path.GetRelativePath(collection.Folder, f))), new UTF8Encoding(false));
+        var root = Path.GetPathRoot(Path.GetFullPath(collection.Folder));
+        File.WriteAllLines(temp, new[] { "#EXTM3U" }.Concat(files.Select(f =>
+        {
+            var full = Path.GetFullPath(f);
+            return string.Equals(root, Path.GetPathRoot(full), StringComparison.OrdinalIgnoreCase)
+                ? Path.GetRelativePath(collection.Folder, full) : full;
+        })), new UTF8Encoding(false));
         File.Move(temp, playlist, true);
     }
 }
