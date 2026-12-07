@@ -2,19 +2,21 @@ using System.Windows;
 using System.Windows.Controls;
 using System.IO;
 using System.Windows.Media;
+using System.Windows.Markup;
 
 namespace Winamplay;
 
 public sealed class TrackAssignmentWindow : DialogWindow
 {
+    static readonly ControlTemplate CollectionCheckTemplate = (ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type CheckBox}'><StackPanel Orientation='Horizontal'><Border x:Name='Box' Width='16' Height='16' CornerRadius='2' BorderThickness='1' BorderBrush='#656A75' Background='#22252C' VerticalAlignment='Center'><Grid><TextBlock x:Name='Tick' Text='✓' Foreground='#15161B' FontWeight='Bold' HorizontalAlignment='Center' Visibility='Collapsed'/><TextBlock x:Name='Dash' Text='−' Foreground='#15161B' FontWeight='Bold' HorizontalAlignment='Center' Visibility='Collapsed'/></Grid></Border><ContentPresenter Margin='8,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/></StackPanel><ControlTemplate.Triggers><Trigger Property='IsChecked' Value='True'><Setter TargetName='Box' Property='Background' Value='#4CFF7A'/><Setter TargetName='Box' Property='BorderBrush' Value='#4CFF7A'/><Setter TargetName='Tick' Property='Visibility' Value='Visible'/></Trigger><Trigger Property='IsChecked' Value='{x:Null}'><Setter TargetName='Box' Property='Background' Value='#858A96'/><Setter TargetName='Box' Property='BorderBrush' Value='#A5A9B2'/><Setter TargetName='Dash' Property='Visibility' Value='Visible'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
     public LibraryLocation? MainLocation => _main.SelectedItem as LibraryLocation;
     public bool ArtistSubfolder => _artistSubfolder.IsChecked == true;
-    public IReadOnlyList<LibraryLocation> SelectedCollections => _checks.Where(x => x.IsChecked == true).Select(x => (LibraryLocation)x.Tag).ToList();
+    public IReadOnlyDictionary<string, bool?> CollectionStates => _checks.ToDictionary(x => ((LibraryLocation)x.Tag).Folder, x => x.IsChecked, StringComparer.OrdinalIgnoreCase);
     readonly ComboBox _main = new() { ItemTemplate = NameTemplate(), MinWidth = 280, Margin = new Thickness(0, 5, 0, 12) };
     readonly CheckBox _artistSubfolder = new() { Content = "Artist sub-folder", Margin = new Thickness(0, 0, 0, 12) };
     readonly List<CheckBox> _checks = new();
     public TrackAssignmentWindow(IEnumerable<LibraryLocation> mains, IEnumerable<LibraryLocation> collections,
-        string currentMain, IEnumerable<string> selected, bool? currentArtistSubfolder = null) : base("Assign Track")
+        string currentMain, IEnumerable<string> selected, bool? currentArtistSubfolder = null, IEnumerable<string>? mixed = null) : base("Assign Track")
     {
         Width = 400; SizeToContent = SizeToContent.Height;
         var root = new StackPanel { Margin = new Thickness(14) };
@@ -25,9 +27,13 @@ public sealed class TrackAssignmentWindow : DialogWindow
         root.Children.Add(_artistSubfolder);
         root.Children.Add(Heading("COLLECTIONS"));
         var list = new StackPanel();
+        var mixedSet = (mixed ?? Array.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var c in collections)
         {
-            var cb = new CheckBox { Content = c.Name, Tag = c, IsChecked = selected.Any(x => Same(x, c.Folder)), Margin = new Thickness(0, 3, 0, 3) };
+            var isMixed = mixedSet.Contains(c.Folder);
+            var cb = new CheckBox { Content = c.Name, Tag = c, Template = CollectionCheckTemplate, IsThreeState = isMixed,
+                IsChecked = isMixed ? null : selected.Any(x => Same(x, c.Folder)), Margin = new Thickness(0, 3, 0, 3) };
+            if (isMixed) cb.Click += (_, _) => { if (cb.IsChecked == null) cb.IsChecked = true; cb.IsThreeState = false; };
             _checks.Add(cb); list.Children.Add(cb);
         }
         root.Children.Add(new Border { Background = (Brush)Resources["Panel"], BorderBrush = (Brush)new BrushConverter().ConvertFromString("#262830")!, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0),
