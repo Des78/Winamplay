@@ -16,7 +16,8 @@ public sealed class PlaylistItem : INotifyPropertyChanged
         _title = System.IO.Path.GetFileNameWithoutExtension(path);
     }
 
-    public string Path { get; }
+    public string Path { get; private set; }
+    public void UpdatePath(string path) { Path = path; Raise(nameof(Path)); }
     public string? Album { get; set; }
     public bool MetadataLoaded { get; set; }
 

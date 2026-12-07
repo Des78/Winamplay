@@ -85,6 +85,84 @@ public partial class MainWindow : Window
 
     readonly DispatcherTimer _osdTimer;
     MediaKeys? _mediaKeys;
+    List<LibraryLocation> _mainFolders = new();
+    List<LibraryLocation> _collections = new();
+    readonly Dictionary<string, HashSet<string>> _collectionMembers = new(StringComparer.OrdinalIgnoreCase);
+
+    void Library_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new LibraryLocationsWindow(_mainFolders, _collections) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            _mainFolders = dialog.MainFolders;
+            _collections = dialog.Collections.Select(x => { x.IsCollection = true; return x; }).ToList();
+            LoadCollectionIndexes(); SaveSettings();
+        }
+    }
+
+    void LoadCollectionIndexes()
+    {
+        _collectionMembers.Clear();
+        foreach (var c in _collections) try { _collectionMembers[c.Folder] = CollectionIndex.Read(c); } catch { _collectionMembers[c.Folder] = new(StringComparer.OrdinalIgnoreCase); }
+    }
+
+    async void Assign_Click(object sender, RoutedEventArgs e)
+    {
+        if (PlaylistBox.SelectedItem is not PlaylistItem item) { MessageBox.Show(this, "Select a track first."); return; }
+        LoadCollectionIndexes();
+        var known = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Contains(CollectionCopyPath(c, item.Path, item.Artist)) == true).Select(c => c.Folder).ToList();
+        var currentMain = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Folder ?? "";
+        bool? currentArtistSubfolder = null;
+        if (!string.IsNullOrEmpty(currentMain))
+        {
+            var relative = Path.GetRelativePath(currentMain, item.Path);
+            currentArtistSubfolder = !string.IsNullOrEmpty(Path.GetDirectoryName(relative));
+        }
+        var win = new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder) { Owner = this };
+        if (win.ShowDialog() != true) return;
+        try
+        {
+            var oldPath = item.Path; var wasCurrent = item == _current && (_isPlaying || _isPaused);
+            var main = win.MainLocation!;
+            var destDir = Path.Combine(main.Folder, win.ArtistSubfolder ? SafeFolder(item.Artist) : "");
+            var dest = Path.Combine(destDir, Path.GetFileName(oldPath));
+            var mainChanged = !SamePath(oldPath, dest);
+            if (mainChanged)
+            {
+                Directory.CreateDirectory(destDir);
+                if (File.Exists(dest) && MessageBox.Show(this, $"Overwrite existing file?\n{dest}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                if (wasCurrent) { Stop(); _player.Close(); }
+                await Task.Run(() => { if (File.Exists(dest)) File.Delete(dest); try { File.Move(oldPath, dest); } catch (IOException) { File.Copy(oldPath, dest, true); File.Delete(oldPath); } });
+                item.UpdatePath(dest);
+            }
+            var chosen = win.SelectedCollections.Select(c => c.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var c in _collections)
+            {
+                var members = _collectionMembers.GetValueOrDefault(c.Folder) ?? new(StringComparer.OrdinalIgnoreCase);
+                var target = Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(item.Artist) : "", Path.GetFileName(dest));
+                var prior = members.FirstOrDefault(x => SamePath(x, target));
+                var changed = false;
+                if (chosen.Contains(c.Folder))
+                {
+                    if (prior != null) continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    if (File.Exists(target) && MessageBox.Show(this, $"Overwrite existing file?\n{target}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) continue;
+                    await Task.Run(() => File.Copy(dest, target, true)); members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest)); members.Add(target); changed = true;
+                }
+                else if (prior != null)
+                {
+                    if (File.Exists(prior)) File.Delete(prior);
+                    members.Remove(prior); changed = true;
+                }
+                if (changed) { _collectionMembers[c.Folder] = members; CollectionIndex.Write(c, members); }
+            }
+            if (wasCurrent && mainChanged) PlayIndex(_playlist.IndexOf(item));
+            StatusText.Text = "Track locations updated";
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Assign track", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+    static string SafeFolder(string? value) { var s = string.IsNullOrWhiteSpace(value) ? "Unknown Artist" : value.Trim(); foreach (var c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_'); return s; }
+    static bool SamePath(string a, string b) => string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
     void OnMediaKey(MediaKey key)
     {
@@ -368,6 +446,10 @@ public partial class MainWindow : Window
 
         AlbumText.Text = string.Join("  ·  ",
             new[] { info.Artist, info.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var root = _mainFolders.FirstOrDefault(x => IsUnder(item.Path, x.Folder));
+        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Contains(CollectionCopyPath(c, item.Path, item.Artist)) == true).Select(c => c.Name);
+        LocationButton.Content = string.Join("  ·  ", new[] { root?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)).Concat(tags));
+        if (string.IsNullOrWhiteSpace(LocationButton.Content?.ToString())) LocationButton.Content = "Set locations";
 
         KbpsText.Text = info.Bitrate > 0 ? info.Bitrate.ToString(CultureInfo.InvariantCulture) : "---";
         KhzText.Text = info.SampleRate > 0 ? (info.SampleRate / 1000).ToString(CultureInfo.InvariantCulture) : "--";
@@ -382,6 +464,9 @@ public partial class MainWindow : Window
 
         Title = $"{item.Display} - Winamplay";
     }
+
+    static bool IsUnder(string file, string folder) => !string.IsNullOrWhiteSpace(folder) && Path.GetFullPath(file).StartsWith(Path.GetFullPath(folder).TrimEnd('\\') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    static string CollectionCopyPath(LibraryLocation c, string mainPath, string? artist) => Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(artist) : "", Path.GetFileName(mainPath));
 
     static byte[]? FindFolderCover(string audioPath)
     {
@@ -705,6 +790,16 @@ public partial class MainWindow : Window
                 double D(string k, double def) =>
                     map.TryGetValue(k, out var v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var r) ? r : def;
                 bool B(string k) => map.TryGetValue(k, out var v) && v == "1";
+                List<LibraryLocation> ReadLocations(string prefix, bool collection)
+                {
+                    var result = new List<LibraryLocation>();
+                    foreach (var pair in map.Where(x => x.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                                 .OrderBy(x => int.TryParse(x.Key[prefix.Length..], out var n) ? n : int.MaxValue))
+                    try { var a = Encoding.UTF8.GetString(Convert.FromBase64String(pair.Value)).Split('\n'); if (a.Length == 3) result.Add(new LibraryLocation { Name = a[0], Folder = a[1], GroupByArtist = a[2] == "1", IsCollection = collection }); } catch { }
+                    return result;
+                }
+                _mainFolders = ReadLocations("MainFolder", false); _collections = ReadLocations("Collection", true);
+                LoadCollectionIndexes();
 
                 VolumeSlider.Value = Math.Clamp(D("Volume", 70), 0, 100);
                 _shuffle = B("Shuffle");
@@ -767,7 +862,8 @@ public partial class MainWindow : Window
             $"Top={Top.ToString(inv)}",
             $"Width={ActualWidth.ToString(inv)}",
             $"Height={(compact ? _expandedHeight : ActualHeight).ToString(inv)}",
-        };
+        }.Concat(_mainFolders.Select((x, i) => $"MainFolder{i}={Convert.ToBase64String(Encoding.UTF8.GetBytes($"{x.Name}\n{x.Folder}\n{(x.GroupByArtist ? 1 : 0)}"))}"))
+         .Concat(_collections.Select((x, i) => $"Collection{i}={Convert.ToBase64String(Encoding.UTF8.GetBytes($"{x.Name}\n{x.Folder}\n{(x.GroupByArtist ? 1 : 0)}"))}"));
         File.WriteAllLines(SettingsFile, lines);
     }
 

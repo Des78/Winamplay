@@ -271,6 +271,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
@@ -301,7 +302,11 @@
                         <TextBlock x:Name="AlbumText" Grid.Row="2" Foreground="#8A8F9B" FontSize="11.5"
                                    TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
 
-                        <StackPanel Grid.Row="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="LocationButton" Grid.Row="3" HorizontalAlignment="Left" Padding="0" BorderThickness="0"
+                                Background="Transparent" Foreground="#7D828E" FontSize="10" Click="Assign_Click"
+                                Content="Set locations" ToolTip="Click to assign main location and collections"/>
+
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Bottom">
                             <TextBlock x:Name="KbpsText" FontFamily="Consolas" FontSize="11" Foreground="#2F9E4D" Text="---"/>
                             <TextBlock FontFamily="Consolas" FontSize="11" Foreground="#4C5260" Text=" kbps  "/>
                             <TextBlock x:Name="KhzText" FontFamily="Consolas" FontSize="11" Foreground="#2F9E4D" Text="--"/>
@@ -356,6 +361,8 @@
                 </Grid.RowDefinitions>
 
                 <WrapPanel Grid.Row="0" Margin="8,6,8,4">
+                    <Button Style="{StaticResource ToolButton}" Content="Library" Margin="0,0,4,0" Click="Library_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="Assign" Margin="0,0,4,0" Click="Assign_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="+ Files" Margin="0,0,4,0" Click="AddFiles_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="+ Folder" Margin="0,0,4,0" Click="AddFolder_Click"/>
                     <Button Style="{StaticResource ToolButton}" Content="Remove" Margin="0,0,4,0" Click="Remove_Click"/>
