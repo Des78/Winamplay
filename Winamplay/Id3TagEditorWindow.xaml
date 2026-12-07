@@ -1,0 +1,111 @@
+<Window x:Class="Winamplay.Id3TagEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit song tags" Icon="Assets/Winamplay.ico" Width="760" Height="560"
+        MinWidth="660" MinHeight="500" Background="#15161B" Foreground="#D8DAE0"
+        FontFamily="Segoe UI" FontSize="12" WindowStyle="None" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="30" ResizeBorderThickness="5" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <SolidColorBrush x:Key="Accent" Color="#4CFF7A"/>
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="Background" Value="#101116"/><Setter Property="Foreground" Value="#E1E3E8"/>
+            <Setter Property="BorderBrush" Value="#343741"/><Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,7"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="CaretBrush" Value="#4CFF7A"/>
+        </Style>
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#D8DAE0"/><Setter Property="Background" Value="#24262E"/>
+            <Setter Property="BorderBrush" Value="#3A3D47"/><Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#9A9EA8"/><Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
+    </Window.Resources>
+    <Border BorderBrush="#2E3038" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0" Background="#1B1C22">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
+                    <Image Source="Assets/icon.png" Width="16" Height="16" Margin="0,0,8,0"/>
+                    <TextBlock Text="EDIT SONG TAGS" Foreground="#AEB2BC" FontWeight="Bold" FontSize="10.5" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Grid.Column="1" HorizontalAlignment="Right" Width="42" Height="29" Content="&#xE8BB;"
+                        FontFamily="Segoe MDL2 Assets" Foreground="#BFC2CA" Background="Transparent" BorderThickness="0"
+                        WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close"/>
+            </Grid>
+            <Grid Grid.Row="1" Margin="22,20,22,18">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="COVER ART" Foreground="#9A9EA8" FontSize="10" FontWeight="Bold" Margin="0,0,0,9"/>
+                    <Border Height="214" Background="#0B0C10" BorderBrush="#30323B" BorderThickness="1" CornerRadius="4" Padding="8">
+                        <Grid>
+                            <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="54" Foreground="#343A42"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Image x:Name="ArtworkImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="ArtworkInfo" Text="No embedded artwork" Foreground="#7D828E" FontSize="11" Margin="0,8,0,12"/>
+                    <WrapPanel>
+                        <Button Style="{StaticResource ActionButton}" Content="Load image…" Click="LoadArtwork_Click"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Save image…" Margin="0" Click="SaveArtwork_Click"/>
+                        <Button Style="{StaticResource ActionButton}" Content="Remove" Margin="0,8,0,0" Click="RemoveArtwork_Click"/>
+                    </WrapPanel>
+                    <TextBlock Text="JPG, PNG, GIF or BMP" Foreground="#626773" FontSize="10" Margin="0,9,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="TRACK DETAILS" Foreground="#9A9EA8" FontSize="10" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,12">
+                            <TextBlock Text="Title" Style="{StaticResource Label}"/><TextBox x:Name="TitleBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                            <TextBlock Text="Artist" Style="{StaticResource Label}"/><TextBox x:Name="ArtistBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                            <TextBlock Text="Album" Style="{StaticResource Label}"/><TextBox x:Name="AlbumBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+                            <TextBlock Text="Album artist" Style="{StaticResource Label}"/><TextBox x:Name="AlbumArtistBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+                            <TextBlock Text="Genre" Style="{StaticResource Label}"/><TextBox x:Name="GenreBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
+                            <TextBlock Text="Year" Style="{StaticResource Label}"/><TextBox x:Name="YearBox" Style="{StaticResource Field}" MaxLength="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
+                            <TextBlock Text="Track number" Style="{StaticResource Label}"/><TextBox x:Name="TrackBox" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="4" Grid.ColumnSpan="3">
+                            <TextBlock Text="Comment" Style="{StaticResource Label}"/><TextBox x:Name="CommentBox" Style="{StaticResource Field}" Height="84"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="FileText" Foreground="#626773" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Grid>
+            <Border Grid.Row="2" Background="#1C1E24" BorderBrush="#2A2C34" BorderThickness="0,1,0,0" Padding="20,12">
+                <DockPanel>
+                    <TextBlock x:Name="StatusText" Foreground="#7D828E" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="Close_Click"/>
+                        <Button Content="Save changes" Padding="18,8" Background="#247A3B" Foreground="White" BorderThickness="0"
+                                FontWeight="SemiBold" Cursor="Hand" Click="Save_Click"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
