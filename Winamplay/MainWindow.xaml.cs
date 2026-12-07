@@ -112,7 +112,7 @@ public partial class MainWindow : Window
     {
         var items = PlaylistBox.SelectedItems.Cast<PlaylistItem>().ToList();
         if (items.Count == 0) { MessageBox.Show(this, "Select a track first."); return; }
-        var win = CreateAssignmentWindow(items[0]);
+        var win = CreateAssignmentWindow(items[0], items);
         if (win.ShowDialog() != true) return;
         foreach (var item in items) await ApplyAssignmentAsync(item, win);
         FlushCollectionIndexes();
@@ -125,10 +125,13 @@ public partial class MainWindow : Window
         if (win.ShowDialog() == true) { await ApplyAssignmentAsync(_current, win); FlushCollectionIndexes(); }
     }
 
-    TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item)
+    TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item, IReadOnlyList<PlaylistItem>? batch = null)
     {
         LoadCollectionIndexes();
-        var known = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.Artist))) == true).Select(c => c.Folder).ToList();
+        bool Has(PlaylistItem track, LibraryLocation c) => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, track.Path) || SamePath(p, CollectionCopyPath(c, track.Path, track.Artist))) == true;
+        var tracks = batch ?? new[] { item };
+        var known = _collections.Where(c => tracks.All(t => Has(t, c))).Select(c => c.Folder).ToList();
+        var mixed = _collections.Where(c => tracks.Any(t => Has(t, c)) && tracks.Any(t => !Has(t, c))).Select(c => c.Folder).ToList();
         var currentMain = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Folder ?? "";
         bool? currentArtistSubfolder = null;
         if (!string.IsNullOrEmpty(currentMain))
@@ -136,7 +139,7 @@ public partial class MainWindow : Window
             var relative = Path.GetRelativePath(currentMain, item.Path);
             currentArtistSubfolder = !string.IsNullOrEmpty(Path.GetDirectoryName(relative));
         }
-        return new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder) { Owner = this };
+        return new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder, mixed) { Owner = this };
     }
 
     async Task ApplyAssignmentAsync(PlaylistItem item, TrackAssignmentWindow win)
@@ -157,14 +160,16 @@ public partial class MainWindow : Window
                 await Task.Run(() => { if (File.Exists(dest)) File.Delete(dest); try { File.Move(oldPath, dest); } catch (IOException) { File.Copy(oldPath, dest, true); File.Delete(oldPath); } });
                 item.UpdatePath(dest);
             }
-            var chosen = win.SelectedCollections.Select(c => c.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var states = win.CollectionStates;
             foreach (var c in _collections)
             {
+                var state = states.GetValueOrDefault(c.Folder);
+                if (state == null) continue;
                 var members = _collectionMembers.GetValueOrDefault(c.Folder) ?? new(StringComparer.OrdinalIgnoreCase);
                 var target = Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(item.Artist) : "", Path.GetFileName(dest));
                 var matching = members.Where(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target)).ToList();
                 var changed = false;
-                if (chosen.Contains(c.Folder))
+                if (state == true)
                 {
                     if (matching.Count > 0)
                     {
