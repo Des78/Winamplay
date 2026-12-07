@@ -89,6 +89,7 @@ public partial class MainWindow : Window
     List<LibraryLocation> _mainFolders = new();
     List<LibraryLocation> _collections = new();
     readonly Dictionary<string, HashSet<string>> _collectionMembers = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _dirtyCollectionIndexes = new(StringComparer.OrdinalIgnoreCase);
 
     void Library_Click(object sender, RoutedEventArgs e)
     {
@@ -109,20 +110,25 @@ public partial class MainWindow : Window
 
     async void Assign_Click(object sender, RoutedEventArgs e)
     {
-        if (PlaylistBox.SelectedItem is not PlaylistItem item) { MessageBox.Show(this, "Select a track first."); return; }
-        await AssignTrackAsync(item);
+        var items = PlaylistBox.SelectedItems.Cast<PlaylistItem>().ToList();
+        if (items.Count == 0) { MessageBox.Show(this, "Select a track first."); return; }
+        var win = CreateAssignmentWindow(items[0]);
+        if (win.ShowDialog() != true) return;
+        foreach (var item in items) await ApplyAssignmentAsync(item, win);
+        FlushCollectionIndexes();
     }
 
     async void AssignCurrent_Click(object sender, RoutedEventArgs e)
     {
         if (_current == null) { MessageBox.Show(this, "No track is playing."); return; }
-        await AssignTrackAsync(_current);
+        var win = CreateAssignmentWindow(_current);
+        if (win.ShowDialog() == true) { await ApplyAssignmentAsync(_current, win); FlushCollectionIndexes(); }
     }
 
-    async Task AssignTrackAsync(PlaylistItem item)
+    TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item)
     {
         LoadCollectionIndexes();
-        var known = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Contains(CollectionCopyPath(c, item.Path, item.Artist)) == true).Select(c => c.Folder).ToList();
+        var known = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.Artist))) == true).Select(c => c.Folder).ToList();
         var currentMain = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Folder ?? "";
         bool? currentArtistSubfolder = null;
         if (!string.IsNullOrEmpty(currentMain))
@@ -130,8 +136,11 @@ public partial class MainWindow : Window
             var relative = Path.GetRelativePath(currentMain, item.Path);
             currentArtistSubfolder = !string.IsNullOrEmpty(Path.GetDirectoryName(relative));
         }
-        var win = new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder) { Owner = this };
-        if (win.ShowDialog() != true) return;
+        return new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder) { Owner = this };
+    }
+
+    async Task ApplyAssignmentAsync(PlaylistItem item, TrackAssignmentWindow win)
+    {
         try
         {
             var oldPath = item.Path; var wasCurrent = item == _current && (_isPlaying || _isPaused);
@@ -153,26 +162,46 @@ public partial class MainWindow : Window
             {
                 var members = _collectionMembers.GetValueOrDefault(c.Folder) ?? new(StringComparer.OrdinalIgnoreCase);
                 var target = Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(item.Artist) : "", Path.GetFileName(dest));
-                var prior = members.FirstOrDefault(x => SamePath(x, target));
+                var matching = members.Where(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target)).ToList();
                 var changed = false;
                 if (chosen.Contains(c.Folder))
                 {
-                    if (prior != null) continue;
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    if (File.Exists(target) && MessageBox.Show(this, $"Overwrite existing file?\n{target}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) continue;
-                    await Task.Run(() => File.Copy(dest, target, true)); members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest)); members.Add(target); changed = true;
+                    if (matching.Count > 0)
+                    {
+                        if (matching.Count != 1 || !SamePath(matching[0], dest))
+                        {
+                            members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target));
+                            members.Add(dest); changed = true;
+                        }
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                        if (File.Exists(target) && MessageBox.Show(this, $"Overwrite existing file?\n{target}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) continue;
+                        await Task.Run(() => File.Copy(dest, target, true)); members.Add(dest); changed = true;
+                    }
                 }
-                else if (prior != null)
+                else if (matching.Count > 0)
                 {
-                    if (File.Exists(prior)) File.Delete(prior);
-                    members.Remove(prior); changed = true;
+                    if (File.Exists(target)) File.Delete(target);
+                    members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target)); changed = true;
                 }
-                if (changed) { _collectionMembers[c.Folder] = members; CollectionIndex.Write(c, members); }
+                if (changed) { _collectionMembers[c.Folder] = members; _dirtyCollectionIndexes.Add(c.Folder); }
             }
             if (wasCurrent && mainChanged) { _resumePositionAfterMove = resumePosition; PlayIndex(_playlist.IndexOf(item)); }
             StatusText.Text = "Track locations updated";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Assign track", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+    void FlushCollectionIndexes()
+    {
+        foreach (var folder in _dirtyCollectionIndexes.ToList())
+        {
+            var c = _collections.FirstOrDefault(x => SamePath(x.Folder, folder));
+            if (c == null) continue;
+            try { CollectionIndex.Write(c, _collectionMembers[folder]); _dirtyCollectionIndexes.Remove(folder); }
+            catch (Exception ex) { MessageBox.Show(this, $"Could not update {c.Name} playlist: {ex.Message}", "Collection playlist", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
     }
     static string SafeFolder(string? value) { var s = string.IsNullOrWhiteSpace(value) ? "Unknown Artist" : value.Trim(); foreach (var c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_'); return s; }
     static bool SamePath(string a, string b) => string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
@@ -465,7 +494,7 @@ public partial class MainWindow : Window
         AlbumText.Text = string.Join("  ·  ",
             new[] { info.Artist, info.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var root = _mainFolders.FirstOrDefault(x => IsUnder(item.Path, x.Folder));
-        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Contains(CollectionCopyPath(c, item.Path, item.Artist)) == true).Select(c => c.Name);
+        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.Artist))) == true).Select(c => c.Name);
         LocationButton.Content = string.Join("  ·  ", new[] { root?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)).Concat(tags));
         if (string.IsNullOrWhiteSpace(LocationButton.Content?.ToString())) LocationButton.Content = "Set locations";
 
