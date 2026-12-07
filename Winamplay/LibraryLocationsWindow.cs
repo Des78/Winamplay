@@ -11,7 +11,7 @@ public sealed class LibraryLocationsWindow : DialogWindow
     public List<LibraryLocation> MainFolders { get; private set; }
     public List<LibraryLocation> Collections { get; private set; }
 
-    static DataGrid Grid() => new() { AutoGenerateColumns = false, CanUserAddRows = true, Margin = new Thickness(0, 6, 0, 6),
+    static DataGrid Grid() => new() { AutoGenerateColumns = false, CanUserAddRows = true, CanUserSortColumns = false, Margin = new Thickness(0, 6, 0, 6),
         Columns = { new DataGridTextColumn { Header = "Name", Binding = new System.Windows.Data.Binding("Name") },
             new DataGridTextColumn { Header = "Folder", Binding = new System.Windows.Data.Binding("Folder"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) },
             new DataGridCheckBoxColumn { Header = "Group by artist", Binding = new System.Windows.Data.Binding("GroupByArtist") } } };
@@ -34,10 +34,16 @@ public sealed class LibraryLocationsWindow : DialogWindow
     static LibraryLocation Clone(LibraryLocation x) => new() { Name = x.Name, Folder = x.Folder, GroupByArtist = x.GroupByArtist, IsCollection = x.IsCollection };
     static UIElement Panel(DataGrid grid, List<LibraryLocation> items)
     {
-        var add = new Button { Content = "Add folder", Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(10, 0, 10, 0) };
+        Button Icon(string glyph, string name, string tip)
+        {
+            var button = new Button { Content = glyph, ToolTip = tip, FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"), FontSize = 14, Width = 32, Height = 28, Margin = new Thickness(0, 0, 4, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(button, name); return button;
+        }
+        var add = Icon("\uE710", "Add folder", "Add folder");
         add.Click += (_, _) => { var d = new Microsoft.Win32.OpenFolderDialog { Title = "Select folder" }; if (d.ShowDialog() == true) items.Add(new LibraryLocation { Name = Path.GetFileName(d.FolderName), Folder = d.FolderName }); grid.Items.Refresh(); };
-        var up = new Button { Content = "Move up", Margin = new Thickness(0, 0, 4, 0) };
-        var down = new Button { Content = "Move down", Margin = new Thickness(0, 0, 4, 0) };
+        var remove = Icon("\uE738", "Remove selected", "Remove selected folder");
+        var up = Icon("\uE74A", "Move up", "Move selected folder up");
+        var down = Icon("\uE74B", "Move down", "Move selected folder down");
         void Move(int delta)
         {
             var item = grid.SelectedItem as LibraryLocation;
@@ -46,8 +52,9 @@ public sealed class LibraryLocationsWindow : DialogWindow
             items.RemoveAt(from); items.Insert(to, item!); grid.Items.Refresh(); grid.SelectedItem = item;
         }
         up.Click += (_, _) => Move(-1); down.Click += (_, _) => Move(1);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 6) };
-        buttons.Children.Add(add); buttons.Children.Add(up); buttons.Children.Add(down);
+        remove.Click += (_, _) => { if (grid.SelectedItem is LibraryLocation selected) { items.Remove(selected); grid.Items.Refresh(); } };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 6) };
+        buttons.Children.Add(add); buttons.Children.Add(remove); buttons.Children.Add(up); buttons.Children.Add(down);
         var p = new DockPanel(); DockPanel.SetDock(buttons, Dock.Top); p.Children.Add(buttons); p.Children.Add(grid); return p;
     }
     bool Validate()
