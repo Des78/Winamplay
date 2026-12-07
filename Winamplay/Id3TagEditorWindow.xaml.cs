@@ -34,7 +34,6 @@ public partial class Id3TagEditorWindow : Window
         FileText.Text = filePath;
         FileText.ToolTip = filePath;
         ShowArtwork();
-        StatusText.Text = "Changes are written to the MP3 file.";
     }
 
     void ShowArtwork()
@@ -83,7 +82,6 @@ public partial class Id3TagEditorWindow : Window
                 ".png" => "image/png", ".gif" => "image/gif", ".bmp" => "image/bmp", _ => "image/jpeg",
             };
             ShowArtwork();
-            StatusText.Text = "Cover image loaded. Save changes to embed it.";
         }
         catch (Exception ex)
         {
@@ -109,7 +107,6 @@ public partial class Id3TagEditorWindow : Window
         try
         {
             File.WriteAllBytes(dialog.FileName, _artwork);
-            StatusText.Text = "Cover image saved.";
         }
         catch (Exception ex)
         {
@@ -121,7 +118,6 @@ public partial class Id3TagEditorWindow : Window
     {
         _artwork = null;
         ShowArtwork();
-        StatusText.Text = "Cover image removed. Save changes to update the file.";
     }
 
     void Save_Click(object sender, RoutedEventArgs e)

@@ -15,7 +15,7 @@
         <Style x:Key="Field" TargetType="TextBox">
             <Setter Property="Background" Value="#101116"/><Setter Property="Foreground" Value="#E1E3E8"/>
             <Setter Property="BorderBrush" Value="#343741"/><Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="9,7"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="7,5"/><Setter Property="FontSize" Value="13"/>
             <Setter Property="CaretBrush" Value="#4CFF7A"/>
         </Style>
         <Style x:Key="ActionButton" TargetType="Button">
@@ -93,18 +93,19 @@
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock x:Name="FileText" Foreground="#626773" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,12,0,0"/>
+                    <TextBox x:Name="FileText" Foreground="#858A95" Background="Transparent" BorderThickness="0"
+                             Padding="0" FontSize="10" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                             Margin="0,12,0,0"/>
                 </StackPanel>
             </Grid>
             <Border Grid.Row="2" Background="#1C1E24" BorderBrush="#2A2C34" BorderThickness="0,1,0,0" Padding="20,12">
-                <DockPanel>
-                    <TextBlock x:Name="StatusText" Foreground="#7D828E" VerticalAlignment="Center"/>
-                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="Close_Click"/>
                         <Button Content="Save changes" Padding="18,8" Background="#247A3B" Foreground="White" BorderThickness="0"
                                 FontWeight="SemiBold" Cursor="Hand" Click="Save_Click"/>
                     </StackPanel>
-                </DockPanel>
+                </Grid>
             </Border>
         </Grid>
     </Border>
