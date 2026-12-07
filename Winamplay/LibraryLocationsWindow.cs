@@ -6,15 +6,16 @@ namespace Winamplay;
 
 public sealed class LibraryLocationsWindow : DialogWindow
 {
-    readonly DataGrid _main = Grid();
-    readonly DataGrid _collections = Grid();
+    readonly DataGrid _main = Grid(false);
+    readonly DataGrid _collections = Grid(true);
     public List<LibraryLocation> MainFolders { get; private set; }
     public List<LibraryLocation> Collections { get; private set; }
 
-    static DataGrid Grid() => new() { AutoGenerateColumns = false, CanUserAddRows = true, CanUserSortColumns = false, Margin = new Thickness(0, 6, 0, 6),
+    static DataGrid Grid(bool collection) => new() { AutoGenerateColumns = false, CanUserAddRows = true, CanUserSortColumns = false, Margin = new Thickness(0, 6, 0, 6),
         Columns = { new DataGridTextColumn { Header = "Name", Binding = new System.Windows.Data.Binding("Name") },
             new DataGridTextColumn { Header = "Folder", Binding = new System.Windows.Data.Binding("Folder"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) },
-            new DataGridCheckBoxColumn { Header = "Group by artist", Binding = new System.Windows.Data.Binding("GroupByArtist") } } };
+            new DataGridCheckBoxColumn { Header = "Group by artist", Binding = new System.Windows.Data.Binding("GroupByArtist") },
+            new DataGridCheckBoxColumn { Header = "Copy files", Binding = new System.Windows.Data.Binding("CopyFiles"), Visibility = collection ? Visibility.Visible : Visibility.Collapsed } } };
 
     public LibraryLocationsWindow(IEnumerable<LibraryLocation> main, IEnumerable<LibraryLocation> collections) : base("Library Locations")
     {
@@ -31,7 +32,7 @@ public sealed class LibraryLocationsWindow : DialogWindow
         save.HorizontalAlignment = HorizontalAlignment.Right; save.Margin = new Thickness(0, 10, 0, 0);
         var root = new DockPanel { Margin = new Thickness(12) }; DockPanel.SetDock(save, Dock.Bottom); root.Children.Add(save); root.Children.Add(tabs); SetBody(root);
     }
-    static LibraryLocation Clone(LibraryLocation x) => new() { Name = x.Name, Folder = x.Folder, GroupByArtist = x.GroupByArtist, IsCollection = x.IsCollection };
+    static LibraryLocation Clone(LibraryLocation x) => new() { Name = x.Name, Folder = x.Folder, GroupByArtist = x.GroupByArtist, IsCollection = x.IsCollection, CopyFiles = x.CopyFiles };
     static UIElement Panel(DataGrid grid, List<LibraryLocation> items)
     {
         Button Icon(string glyph, string name, string tip)

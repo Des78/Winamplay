@@ -181,14 +181,18 @@ public partial class MainWindow : Window
                     }
                     else
                     {
-                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                        if (File.Exists(target) && MessageBox.Show(this, $"Overwrite existing file?\n{target}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) continue;
-                        await Task.Run(() => File.Copy(dest, target, true)); members.Add(dest); changed = true;
+                        if (c.CopyFiles)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                            if (File.Exists(target) && MessageBox.Show(this, $"Overwrite existing file?\n{target}", "Confirm overwrite", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) continue;
+                            await Task.Run(() => File.Copy(dest, target, true));
+                        }
+                        members.Add(dest); changed = true;
                     }
                 }
                 else if (matching.Count > 0)
                 {
-                    if (File.Exists(target)) File.Delete(target);
+                    if (c.CopyFiles && File.Exists(target)) File.Delete(target);
                     members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target)); changed = true;
                 }
                 if (changed) { _collectionMembers[c.Folder] = members; _dirtyCollectionIndexes.Add(c.Folder); }
@@ -847,7 +851,7 @@ public partial class MainWindow : Window
                     var result = new List<LibraryLocation>();
                     foreach (var pair in map.Where(x => x.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                                  .OrderBy(x => int.TryParse(x.Key[prefix.Length..], out var n) ? n : int.MaxValue))
-                    try { var a = Encoding.UTF8.GetString(Convert.FromBase64String(pair.Value)).Split('\n'); if (a.Length == 3) result.Add(new LibraryLocation { Name = a[0], Folder = a[1], GroupByArtist = a[2] == "1", IsCollection = collection }); } catch { }
+                    try { var a = Encoding.UTF8.GetString(Convert.FromBase64String(pair.Value)).Split('\n'); if (a.Length >= 3) result.Add(new LibraryLocation { Name = a[0], Folder = a[1], GroupByArtist = a[2] == "1", IsCollection = collection, CopyFiles = a.Length < 4 || a[3] == "1" }); } catch { }
                     return result;
                 }
                 _mainFolders = ReadLocations("MainFolder", false); _collections = ReadLocations("Collection", true);
@@ -915,7 +919,7 @@ public partial class MainWindow : Window
             $"Width={ActualWidth.ToString(inv)}",
             $"Height={(compact ? _expandedHeight : ActualHeight).ToString(inv)}",
         }.Concat(_mainFolders.Select((x, i) => $"MainFolder{i}={Convert.ToBase64String(Encoding.UTF8.GetBytes($"{x.Name}\n{x.Folder}\n{(x.GroupByArtist ? 1 : 0)}"))}"))
-         .Concat(_collections.Select((x, i) => $"Collection{i}={Convert.ToBase64String(Encoding.UTF8.GetBytes($"{x.Name}\n{x.Folder}\n{(x.GroupByArtist ? 1 : 0)}"))}"));
+         .Concat(_collections.Select((x, i) => $"Collection{i}={Convert.ToBase64String(Encoding.UTF8.GetBytes($"{x.Name}\n{x.Folder}\n{(x.GroupByArtist ? 1 : 0)}\n{(x.CopyFiles ? 1 : 0)}"))}"));
         File.WriteAllLines(SettingsFile, lines);
     }
 

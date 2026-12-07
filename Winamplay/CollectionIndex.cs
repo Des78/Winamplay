@@ -6,12 +6,18 @@ namespace Winamplay;
 /// <summary>Collection membership stored as paths to main-library files in each collection M3U.</summary>
 public static class CollectionIndex
 {
-    public static string PlaylistPath(LibraryLocation collection) => Path.Combine(collection.Folder, ".winamplay.m3u8");
+    public static string PlaylistPath(LibraryLocation collection)
+    {
+        var name = string.IsNullOrWhiteSpace(collection.Name) ? "Collection" : collection.Name.Trim();
+        foreach (var ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
+        return Path.Combine(collection.Folder, $".winamplay.{name}.m3u8");
+    }
 
     public static HashSet<string> Read(LibraryLocation collection)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var file = PlaylistPath(collection);
+        if (!File.Exists(file)) file = Path.Combine(collection.Folder, ".winamplay.m3u8");
         if (!File.Exists(file)) return result;
         foreach (var line in File.ReadLines(file, Encoding.UTF8).Select(x => x.Trim()))
         {
