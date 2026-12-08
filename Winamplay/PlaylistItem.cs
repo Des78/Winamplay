@@ -19,6 +19,7 @@ public sealed class PlaylistItem : INotifyPropertyChanged
     public string Path { get; private set; }
     public void UpdatePath(string path) { Path = path; Raise(nameof(Path)); }
     public string? Album { get; set; }
+    public string? AlbumArtist { get; set; }
     public bool MetadataLoaded { get; set; }
 
     public string Title
@@ -61,6 +62,7 @@ public sealed class PlaylistItem : INotifyPropertyChanged
     {
         if (!string.IsNullOrWhiteSpace(info.Title)) Title = info.Title!;
         Artist = info.Artist;
+        AlbumArtist = info.AlbumArtist;
         Album = info.Album;
         if (info.Duration is { } d && d > TimeSpan.Zero) Duration = d;
         MetadataLoaded = true;

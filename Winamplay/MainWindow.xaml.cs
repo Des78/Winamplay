@@ -130,7 +130,7 @@ public partial class MainWindow : Window
     TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item, IReadOnlyList<PlaylistItem>? batch = null)
     {
         LoadCollectionIndexes();
-        bool Has(PlaylistItem track, LibraryLocation c) => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, track.Path) || SamePath(p, CollectionCopyPath(c, track.Path, track.Artist))) == true;
+        bool Has(PlaylistItem track, LibraryLocation c) => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, track.Path) || SamePath(p, CollectionCopyPath(c, track.Path, track.AlbumArtist ?? track.Artist))) == true;
         var tracks = batch ?? new[] { item };
         var known = _collections.Where(c => tracks.All(t => Has(t, c))).Select(c => c.Folder).ToList();
         var mixed = _collections.Where(c => tracks.Any(t => Has(t, c)) && tracks.Any(t => !Has(t, c))).Select(c => c.Folder).ToList();
@@ -151,7 +151,8 @@ public partial class MainWindow : Window
             var oldPath = item.Path; var wasCurrent = item == _current && (_isPlaying || _isPaused);
             var resumePosition = wasCurrent ? _player.Position : TimeSpan.Zero;
             var main = win.MainLocation!;
-            var destDir = Path.Combine(main.Folder, win.ArtistSubfolder ? SafeFolder(item.Artist) : "");
+            var folderArtist = item.AlbumArtist ?? item.Artist;
+            var destDir = Path.Combine(main.Folder, win.ArtistSubfolder ? SafeFolder(folderArtist) : "");
             var dest = Path.Combine(destDir, Path.GetFileName(oldPath));
             var mainChanged = !SamePath(oldPath, dest);
             if (mainChanged)
@@ -166,11 +167,21 @@ public partial class MainWindow : Window
             foreach (var c in _collections)
             {
                 var state = states.GetValueOrDefault(c.Folder);
-                if (state == null) continue;
                 var members = _collectionMembers.GetValueOrDefault(c.Folder) ?? new(StringComparer.OrdinalIgnoreCase);
-                var target = Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(item.Artist) : "", Path.GetFileName(dest));
+                var target = Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(folderArtist) : "", Path.GetFileName(dest));
                 var matching = members.Where(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target)).ToList();
                 var changed = false;
+                if (state == null)
+                {
+                    // Neutral preserves membership, but a moved main file still needs its index path updated.
+                    if (mainChanged && matching.Count > 0 && (matching.Count != 1 || !SamePath(matching[0], dest)))
+                    {
+                        members.RemoveWhere(x => SamePath(x, oldPath) || SamePath(x, dest) || SamePath(x, target));
+                        members.Add(dest); changed = true;
+                    }
+                    if (changed) { _collectionMembers[c.Folder] = members; _dirtyCollectionIndexes.Add(c.Folder); }
+                    continue;
+                }
                 if (state == true)
                 {
                     if (matching.Count > 0)
@@ -516,7 +527,7 @@ public partial class MainWindow : Window
         AlbumText.Text = string.Join("  ·  ",
             new[] { info.Artist, info.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var root = _mainFolders.FirstOrDefault(x => IsUnder(item.Path, x.Folder));
-        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.Artist))) == true).Select(c => c.Name);
+        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.AlbumArtist ?? item.Artist))) == true).Select(c => c.Name);
         LocationButton.Content = string.Join("  ·  ", new[] { root?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)).Concat(tags));
         if (string.IsNullOrWhiteSpace(LocationButton.Content?.ToString())) LocationButton.Content = "Set locations";
 

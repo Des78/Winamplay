@@ -11,6 +11,7 @@ public sealed class Mp3Info
 {
     public string? Title { get; private set; }
     public string? Artist { get; private set; }
+    public string? AlbumArtist { get; private set; }
     public string? Album { get; private set; }
     public byte[]? Picture { get; private set; }
     public TimeSpan? Duration { get; private set; }
@@ -148,7 +149,7 @@ public sealed class Mp3Info
                 {
                     case "TIT2": case "TT2": Title ??= ReadText(data, s, len); break;
                     case "TPE1": case "TP1": Artist ??= ReadText(data, s, len); break;
-                    case "TPE2": case "TP2": _albumArtist ??= ReadText(data, s, len); break;
+                    case "TPE2": case "TP2": AlbumArtist ??= ReadText(data, s, len); break;
                     case "TALB": case "TAL": Album ??= ReadText(data, s, len); break;
                     case "APIC": case "PIC":
                         if (includePicture)
@@ -166,11 +167,10 @@ public sealed class Mp3Info
             pos += fsize;
         }
 
-        Artist ??= _albumArtist;
+        Artist ??= AlbumArtist;
         Picture = bestPic;
     }
 
-    string? _albumArtist;
 
     static string? ReadText(byte[] b, int s, int len)
     {

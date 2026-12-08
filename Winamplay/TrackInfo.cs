@@ -10,6 +10,7 @@ public sealed class TrackInfo
 {
     public string? Title { get; set; }
     public string? Artist { get; set; }
+    public string? AlbumArtist { get; set; }
     public string? Album { get; set; }
     public byte[]? Picture { get; set; }
     public TimeSpan? Duration { get; set; }
@@ -52,6 +53,7 @@ public static class TrackInfoReader
             var id3 = Mp3Info.Read(path, includePicture);
             info.Title ??= id3.Title;
             info.Artist ??= id3.Artist;
+            info.AlbumArtist ??= id3.AlbumArtist;
             info.Album ??= id3.Album;
             if (includePicture) info.Picture ??= id3.Picture;
         }
@@ -67,7 +69,7 @@ public static class TrackInfoReader
         var m = Mp3Info.Read(path, includePicture);
         return new TrackInfo
         {
-            Title = m.Title, Artist = m.Artist, Album = m.Album, Picture = m.Picture,
+            Title = m.Title, Artist = m.Artist, AlbumArtist = m.AlbumArtist, Album = m.Album, Picture = m.Picture,
             Duration = m.Duration, Bitrate = m.Bitrate, SampleRate = m.SampleRate,
             Channels = m.SampleRate > 0 ? (m.IsMono ? 1 : 2) : 0, IsVbr = m.IsVbr, Codec = "MP3",
         };
@@ -136,7 +138,6 @@ public static class TrackInfoReader
         int vendorLen = BitConverter.ToInt32(b, p); p += 4 + vendorLen;
         if (p + 4 > b.Length) return;
         int count = BitConverter.ToInt32(b, p); p += 4;
-        string? albumArtist = null;
         for (int i = 0; i < count && p + 4 <= b.Length; i++)
         {
             int len = BitConverter.ToInt32(b, p); p += 4;
@@ -150,11 +151,11 @@ public static class TrackInfoReader
             {
                 case "TITLE": info.Title ??= val; break;
                 case "ARTIST": info.Artist ??= val; break;
-                case "ALBUMARTIST": albumArtist ??= val; break;
+                case "ALBUMARTIST": info.AlbumArtist ??= val; break;
                 case "ALBUM": info.Album ??= val; break;
             }
         }
-        info.Artist ??= albumArtist;
+        info.Artist ??= info.AlbumArtist;
     }
 
     /// <summary>FLAC PICTURE block. Big-endian fields.</summary>
@@ -182,7 +183,8 @@ public static class TrackInfoReader
         var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(path));
         var music = await file.Properties.GetMusicPropertiesAsync();
         info.Title = NullIfEmpty(music.Title);
-        info.Artist = NullIfEmpty(music.Artist) ?? NullIfEmpty(music.AlbumArtist);
+        info.AlbumArtist = NullIfEmpty(music.AlbumArtist);
+        info.Artist = NullIfEmpty(music.Artist) ?? info.AlbumArtist;
         info.Album = NullIfEmpty(music.Album);
         if (music.Duration > TimeSpan.Zero) info.Duration = music.Duration;
         if (music.Bitrate > 0) info.Bitrate = (int)Math.Round(music.Bitrate / 1000.0);
