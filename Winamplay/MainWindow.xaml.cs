@@ -555,11 +555,14 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        bool wasOpen = _player.IsOpen;
+        bool wasOpen = _current == item && _player.IsOpen;
         bool wasPlaying = _isPlaying;
         bool wasPaused = _isPaused;
         TimeSpan position = _player.Position;
-        void ReleasePlayerForSave() => _player.Close();
+        void ReleasePlayerForSave()
+        {
+            if (wasOpen) _player.Close();
+        }
         void RestorePlayerAfterSave()
         {
             if (!wasOpen || _current != item) return;
