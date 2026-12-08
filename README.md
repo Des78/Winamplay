@@ -7,13 +7,15 @@ Supported formats: MP3, WAV, WMA, AAC/M4A, FLAC.
 
 - **Now-playing display**: album art (embedded in the file, or `cover.jpg` / `folder.jpg` from the track's folder), large LCD-style time (click to toggle elapsed / remaining), scrolling title, artist and album, and bitrate, sample rate, channels, VBR and codec info
 - **Transport controls**: previous, play, pause, stop, next, open, click/drag seek bar, volume with mute, shuffle, repeat (off / all / one)
+- **Compact mode** (hide the playlist) and **always on top**
 - **Playlist**: add files or whole folders (recursive), double-click or Enter to play, Delete to remove, load/save M3U/M3U8, per-track and total durations, drag & drop
 - **ID3 tag editor** (MP3): View and Edit Mp3 ID3 tags and embedded cover art.
-- **Compact mode** (hide the playlist) and **always on top**
+- **Library organization**: simple file-based media libray. Configure main folders and collections from the Library settings button. Main folders represent the main location of the music file (e.g. folders per Genre/Artist); collections are additional groupings (e.g. Moods, Best Songs, etc) that can be added on-top for each track, generating m3u playlist files, with the option of making a copy of the music file in the collection location.
+- **Track assignment to Library**: use Assign for selected playlist tracks, `Alt+2`, or click the current track's location label. Choose a main folder, and assign collection memberships. 
 - **Global media keys**: Play/Pause, Stop, Next and Previous work while the player is in the background. The player also appears in the Windows media flyout with title, artist and cover art
-- **Keyboard**: `Z` `X` `C` `V` `B` = prev / play / pause / stop / next, `Space` play/pause, `←` `→` seek 5 s, `+` `−` volume, `S` shuffle, `R` repeat, `Ctrl+O` open, `Alt+3` edit selected track tags
+- **Keyboard**: `Z` `X` `C` `V` `B` = prev / play / pause / stop / next, `Space` play/pause, `←` `→` seek 5 s, `+` `−` volume, `S` shuffle, `R` repeat, `Ctrl+O` open, `Alt+2` assign selected tracks, `Alt+3` edit selected track tags
 - **Mouse wheel** over the player changes the volume
-- Remembers playlist, volume, modes and window position (`%APPDATA%\Winamplay`)
+- Remembers playlist, library locations, volume, modes and window position (`%APPDATA%\Winamplay`)
 
 ## Build & run
 
@@ -41,6 +43,10 @@ This produces a self-contained, single-file `publish\Winamplay.exe` (~66 MB) tha
 | `Winamplay/Mp3Info.cs` | Dependency-free ID3v1/v2 tag, cover-art and MPEG header reader |
 | `Winamplay/Id3TagDocument.cs` | ID3 tag and embedded artwork reader/writer for the editor |
 | `Winamplay/Id3TagEditorWindow.xaml(.cs)` | ID3 tag editor window and artwork controls |
+| `Winamplay/LibraryLocationsWindow.cs` | Main-folder and collection configuration UI |
+| `Winamplay/TrackAssignmentWindow.cs` | Per-track and multi-track location assignment UI |
+| `Winamplay/LibraryLocation.cs` | Main-folder and collection settings model |
+| `Winamplay/CollectionIndex.cs` | Reads/writes collection M3U membership files |
 | `Winamplay/MediaKeys.cs` | Global media keys (hotkeys, keyboard-hook fallback, Windows media session) |
 | `Winamplay/PlaylistItem.cs` | Playlist entry model |
 | `Winamplay/PlaylistDragDrop.cs` | Playlist reordering and drop-at-position |
