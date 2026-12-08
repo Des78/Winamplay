@@ -102,7 +102,7 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="Close_Click"/>
-                        <Button Content="Save changes" Padding="18,8" Background="#247A3B" Foreground="White" BorderThickness="0"
+                        <Button Content="Save" Padding="18,8" Background="#247A3B" Foreground="White" BorderThickness="0"
                                 FontWeight="SemiBold" Cursor="Hand" Click="Save_Click"/>
                     </StackPanel>
                 </Grid>
