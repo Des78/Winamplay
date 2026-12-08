@@ -373,8 +373,8 @@
                         <Button Style="{StaticResource ToolButton}" Content="++" ToolTip="Add Folder"  Margin="0,0,4,0" Click="AddFolder_Click"/>
                         <Button Style="{StaticResource ToolButton}" Content="-" ToolTip="Remove item from list"  Margin="0,0,4,0" Click="Remove_Click"/>
                         <Button Style="{StaticResource ToolButton}" Content="--" ToolTip="Clear Playlist"  Margin="0,0,4,0" Click="Clear_Click"/>
-                        <Button Style="{StaticResource ToolButton}" Content="Info" ToolTip="Edit selected track tags (Alt+3)" Margin="0,0,4,0" Click="Info_Click"/>
                         <Button Style="{StaticResource ToolButton}" Content="*" ToolTip="Library Assignment" Margin="0,0,4,0" Click="Assign_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="I" ToolTip="Edit selected track tags (Alt+3)" Margin="0,0,4,0" Click="Info_Click"/>
                     </WrapPanel>
                     <WrapPanel Grid.Column="1" Margin="0">
                         <Button Style="{StaticResource ToolButton}" Content="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="13" ToolTip="Load Playlist" AutomationProperties.Name="Load playlist" Margin="0,0,4,0" Click="LoadList_Click"/>

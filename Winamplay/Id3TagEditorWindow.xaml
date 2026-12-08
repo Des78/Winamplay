@@ -40,7 +40,7 @@
                         FontFamily="Segoe MDL2 Assets" Foreground="#BFC2CA" Background="Transparent" BorderThickness="0"
                         WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close"/>
             </Grid>
-            <Grid Grid.Row="1" Margin="22,20,22,18">
+            <Grid Grid.Row="1" Margin="22,20,22,10">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="COVER ART" Foreground="#9A9EA8" FontSize="10" FontWeight="Bold" Margin="0,0,0,9"/>
@@ -98,7 +98,7 @@
                              Margin="0,12,0,0"/>
                 </StackPanel>
             </Grid>
-            <Border Grid.Row="2" Background="#1C1E24" BorderBrush="#2A2C34" BorderThickness="0,1,0,0" Padding="20,12">
+            <Border Grid.Row="2" Background="#1C1E24" BorderBrush="#2A2C34" BorderThickness="0,1,0,0" Padding="20,10">
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="Close_Click"/>
