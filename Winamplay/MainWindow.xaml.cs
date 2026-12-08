@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     int _consecutiveFailures;
     int _blinkTick;
     TimeSpan? _resumePositionAfterMove;
+    TimeSpan? _tagEditorResumePosition;
+    bool _tagEditorResumePaused;
 
     public MainWindow()
     {
@@ -445,12 +447,18 @@ public partial class MainWindow : Window
     void Player_MediaOpened(object? sender, EventArgs e)
     {
         _consecutiveFailures = 0; // a file decoded, so the playlist isn't all unplayable
+        if (_tagEditorResumePosition is { } resume)
+        {
+            _tagEditorResumePosition = null;
+            _player.Position = resume;
+            if (_tagEditorResumePaused) _player.Pause();
+        }
         if (_current != null && _player.Duration is { } d && d > TimeSpan.Zero)
         {
             _current.Duration = d;
-            if (_resumePositionAfterMove is { } resume)
+            if (_resumePositionAfterMove is { } moveResumePosition)
             {
-                _player.Position = resume < d ? resume : TimeSpan.Zero;
+                _player.Position = moveResumePosition < d ? moveResumePosition : TimeSpan.Zero;
                 _resumePositionAfterMove = null;
             }
             UpdatePositionUi();
@@ -469,7 +477,12 @@ public partial class MainWindow : Window
         Next(auto: true);
     }
 
-    void Player_MediaFailed(object? sender, Exception ex) => HandlePlaybackFailure(ex.Message);
+    void Player_MediaFailed(object? sender, Exception ex)
+    {
+        _tagEditorResumePosition = null;
+        _tagEditorResumePaused = false;
+        HandlePlaybackFailure(ex.Message);
+    }
 
     /// <summary>Skips a track that can't be played (unless every track has failed) and says why.</summary>
     void HandlePlaybackFailure(string? reason)
@@ -665,6 +678,54 @@ public partial class MainWindow : Window
     void MarqueeCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged && _marqueeText.Length > 0) LayoutMarquee();
+    }
+
+    void SongTitle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2) return;
+        if (_current == null) return;
+        OpenTagEditor(_current);
+        e.Handled = true;
+    }
+
+    void OpenTagEditor(PlaylistItem item)
+    {
+        if (!string.Equals(System.IO.Path.GetExtension(item.Path), ".mp3", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(this, "ID3 tags can be edited for MP3 files.", "Edit song tags",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        bool wasOpen = _player.IsOpen;
+        bool wasPlaying = _isPlaying;
+        bool wasPaused = _isPaused;
+        TimeSpan position = _player.Position;
+        void ReleasePlayerForSave() => _player.Close();
+        void RestorePlayerAfterSave()
+        {
+            if (!wasOpen || _current != item) return;
+            if (!_player.Open(item.Path, out var error))
+            {
+                _isPlaying = _isPaused = false;
+                UpdateTransportUi();
+                StatusText.Text = $"Could not reopen {System.IO.Path.GetFileName(item.Path)}: {error}";
+                return;
+            }
+            _player.Volume = VolumeSlider.Value / 100.0;
+            _tagEditorResumePosition = position;
+            _tagEditorResumePaused = wasPaused;
+            if (wasPlaying || wasPaused) _player.Play();
+        }
+
+        var editor = new Id3TagEditorWindow(item.Path, ReleasePlayerForSave, RestorePlayerAfterSave) { Owner = this };
+        if (editor.ShowDialog() == true && _current != null &&
+            string.Equals(_current.Path, editor.FilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            var info = TrackInfoReader.Read(_current.Path, includePicture: true);
+            _current.Apply(info);
+            ShowNowPlaying(_current, info);
+            UpdateStatus();
+        }
     }
 
     // ===================================================================
@@ -1050,6 +1111,12 @@ public partial class MainWindow : Window
 
     void AddFiles_Click(object sender, RoutedEventArgs e) => OpenFiles(play: false);
 
+    void Info_Click(object sender, RoutedEventArgs e)
+    {
+        if (PlaylistBox.SelectedItem is not PlaylistItem item) return;
+        OpenTagEditor(item);
+    }
+
     void AddFolder_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFolderDialog { Title = "Add folder (audio files are added recursively)", Multiselect = true };
@@ -1112,8 +1179,11 @@ public partial class MainWindow : Window
         if (key is Key.VolumeUp or Key.VolumeDown or Key.VolumeMute) return;
 
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        bool alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
         if (ctrl && e.Key == Key.O) { OpenFiles(play: true); e.Handled = true; return; }
         if (ctrl && e.Key == Key.A) { PlaylistBox.SelectAll(); e.Handled = true; return; }
+        if (alt && key == Key.D3 && PlaylistBox.SelectedItem is PlaylistItem selectedTrack)
+        { OpenTagEditor(selectedTrack); e.Handled = true; return; }
         if (Keyboard.Modifiers != ModifierKeys.None) return;
 
         switch (key)
