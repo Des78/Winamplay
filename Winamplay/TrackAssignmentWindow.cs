@@ -40,6 +40,12 @@ public sealed class TrackAssignmentWindow : DialogWindow
             Child = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list } });
         var save = new Button { Content = "Apply", Width = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         save.Click += (_, _) => { if (_main.SelectedItem == null) { MessageBox.Show(this, "Choose a main location."); return; } DialogResult = true; };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            if (_main.SelectedItem == null) MessageBox.Show(this, "Choose a main location."); else DialogResult = true;
+            e.Handled = true;
+        };
         root.Children.Add(save); SetBody(root);
     }
     static DataTemplate NameTemplate()

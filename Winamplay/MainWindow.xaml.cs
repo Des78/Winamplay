@@ -1182,6 +1182,7 @@ public partial class MainWindow : Window
         bool alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
         if (ctrl && e.Key == Key.O) { OpenFiles(play: true); e.Handled = true; return; }
         if (ctrl && e.Key == Key.A) { PlaylistBox.SelectAll(); e.Handled = true; return; }
+        if (alt && key == Key.D2) { Assign_Click(this, new RoutedEventArgs()); e.Handled = true; return; }
         if (alt && key == Key.D3 && PlaylistBox.SelectedItem is PlaylistItem selectedTrack)
         { OpenTagEditor(selectedTrack); e.Handled = true; return; }
         if (Keyboard.Modifiers != ModifierKeys.None) return;

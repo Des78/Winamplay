@@ -29,6 +29,14 @@ public sealed class LibraryLocationsWindow : DialogWindow
         tabs.Items.Add(new TabItem { Header = "Collections", Content = collectionPanel });
         var save = new Button { Content = "Save", Width = 80 };
         save.Click += (_, _) => { _main.CommitEdit(DataGridEditingUnit.Row, true); _collections.CommitEdit(DataGridEditingUnit.Row, true); if (Validate()) DialogResult = true; };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            _main.CommitEdit(DataGridEditingUnit.Cell, true); _main.CommitEdit(DataGridEditingUnit.Row, true);
+            _collections.CommitEdit(DataGridEditingUnit.Cell, true); _collections.CommitEdit(DataGridEditingUnit.Row, true);
+            if (Validate()) DialogResult = true;
+            e.Handled = true;
+        };
         save.HorizontalAlignment = HorizontalAlignment.Right; save.Margin = new Thickness(0, 10, 0, 0);
         var root = new DockPanel { Margin = new Thickness(12) }; DockPanel.SetDock(save, Dock.Bottom); root.Children.Add(save); root.Children.Add(tabs); SetBody(root);
     }

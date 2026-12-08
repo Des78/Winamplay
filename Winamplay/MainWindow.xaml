@@ -307,7 +307,7 @@
 
                         <Button x:Name="LocationButton" Grid.Row="3" HorizontalAlignment="Left" Padding="0" BorderThickness="0"
                                 Background="Transparent" Foreground="#7D828E" FontSize="10" Click="AssignCurrent_Click"
-                                Content="Set locations" ToolTip="Click to assign main location and collections"/>
+                                Content="Add to Library" ToolTip="Click to assign library location and collections"/>
 
                         <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Bottom">
                             <TextBlock x:Name="KbpsText" FontFamily="Consolas" FontSize="11" Foreground="#2F9E4D" Text="---"/>
