@@ -531,10 +531,10 @@ public partial class MainWindow : Window
         LocationButton.Content = string.Join("  ·  ", new[] { root?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)).Concat(tags));
         if (string.IsNullOrWhiteSpace(LocationButton.Content?.ToString())) LocationButton.Content = "Set locations";
 
-        KbpsText.Text = info.Bitrate > 0 ? info.Bitrate.ToString(CultureInfo.InvariantCulture) : "---";
+        KbpsText.Text = info.IsVbr ? "VBR" : info.Bitrate > 0 ? info.Bitrate.ToString(CultureInfo.InvariantCulture) : "---";
         KhzText.Text = info.SampleRate > 0 ? (info.SampleRate / 1000).ToString(CultureInfo.InvariantCulture) : "--";
         var channels = info.Channels switch { 0 => "", 1 => "mono", 2 => "stereo", var n => $"{n}ch" };
-        ChannelText.Text = string.Join("  ", new[] { channels, info.IsVbr ? "VBR" : "", info.Codec }.Where(s => s.Length > 0));
+        ChannelText.Text = string.Join("  ", new[] { channels, info.Codec }.Where(s => s.Length > 0));
 
         var bytes = info.Picture ?? FindFolderCover(item.Path);
         var img = bytes != null ? LoadImage(bytes) : null;
