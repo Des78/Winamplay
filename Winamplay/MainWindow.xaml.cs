@@ -127,6 +127,22 @@ public partial class MainWindow : Window
         if (win.ShowDialog() == true) { await ApplyAssignmentAsync(_current, win); FlushCollectionIndexes(); }
     }
 
+    async void PlaylistMenu_Assign_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PlaylistItem item }) return;
+        var items = PlaylistBox.SelectedItems.Cast<PlaylistItem>().ToList();
+        if (!items.Contains(item))
+        {
+            PlaylistBox.SelectedItems.Clear();
+            PlaylistBox.SelectedItem = item;
+            items = new List<PlaylistItem> { item };
+        }
+        var win = CreateAssignmentWindow(item, items);
+        if (win.ShowDialog() != true) return;
+        foreach (var selected in items) await ApplyAssignmentAsync(selected, win);
+        FlushCollectionIndexes();
+    }
+
     TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item, IReadOnlyList<PlaylistItem>? batch = null)
     {
         LoadCollectionIndexes();

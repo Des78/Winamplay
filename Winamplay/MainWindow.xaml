@@ -192,8 +192,63 @@
             </Setter>
         </Style>
 
+        <!-- Dark context menu -->
+        <Style x:Key="DarkMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="#D8DAE0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Bd" Background="Transparent" Padding="10,5" CornerRadius="3">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource Muted}"
+                                           Margin="24,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#263A2C"/>
+                                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#5E6370"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkContextMenu" TargetType="ContextMenu">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="#1C1E24" BorderBrush="#2E3038" BorderThickness="1" Padding="3" CornerRadius="4">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <ContextMenu x:Key="PlaylistItemMenu" x:Shared="False" Style="{StaticResource DarkContextMenu}">
+            <MenuItem Header="Play" InputGestureText="Enter" Style="{StaticResource DarkMenuItem}"
+                      FontWeight="SemiBold" Click="PlaylistMenu_Play_Click"/>
+            <MenuItem Header="Remove from List" InputGestureText="Del" Style="{StaticResource DarkMenuItem}"
+                      Click="PlaylistMenu_Remove_Click"/>
+            <MenuItem Header="Library Assignment" InputGestureText="Alt+2" Style="{StaticResource DarkMenuItem}"
+                      Click="PlaylistMenu_Assign_Click"/>
+            <MenuItem Header="Track Info" InputGestureText="Alt+3" Style="{StaticResource DarkMenuItem}"
+                      Click="PlaylistMenu_Info_Click"/>
+        </ContextMenu>
+
         <!-- Playlist rows -->
         <Style x:Key="PlaylistItemStyle" TargetType="ListBoxItem">
+            <Setter Property="ContextMenu" Value="{StaticResource PlaylistItemMenu}"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Foreground" Value="#C9CCD4"/>
             <Setter Property="Template">
@@ -374,7 +429,7 @@
                         <Button Style="{StaticResource ToolButton}" Content="-" ToolTip="Remove item from list"  Margin="0,0,4,0" Click="Remove_Click"/>
                         <Button Style="{StaticResource ToolButton}" Content="--" ToolTip="Clear Playlist"  Margin="0,0,4,0" Click="Clear_Click"/>
                         <Button Style="{StaticResource ToolButton}" Content="*" ToolTip="Library Assignment" Margin="0,0,4,0" Click="Assign_Click"/>
-                        <Button Style="{StaticResource ToolButton}" Content="I" ToolTip="Edit selected track tags (Alt+3)" Margin="0,0,4,0" Click="Info_Click"/>
+                        <Button Style="{StaticResource ToolButton}" Content="I" ToolTip="Track Info (Alt+3)" Margin="0,0,4,0" Click="Info_Click"/>
                     </WrapPanel>
                     <WrapPanel Grid.Column="1" Margin="0">
                         <Button Style="{StaticResource ToolButton}" Content="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="13" ToolTip="Load Playlist" AutomationProperties.Name="Load playlist" Margin="0,0,4,0" Click="LoadList_Click"/>
