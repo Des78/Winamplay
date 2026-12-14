@@ -707,6 +707,13 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (!File.Exists(item.Path))
+        {
+            MessageBox.Show(this, $"The audio file could not be found:\n{item.Path}", "Edit song tags",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         bool wasOpen = _current == item && _player.IsOpen;
         bool wasPlaying = _isPlaying;
         bool wasPaused = _isPaused;
@@ -731,14 +738,33 @@ public partial class MainWindow : Window
             if (wasPlaying || wasPaused) _player.Play();
         }
 
-        var editor = new Id3TagEditorWindow(item.Path, ReleasePlayerForSave, RestorePlayerAfterSave) { Owner = this };
+        Id3TagEditorWindow editor;
+        try
+        {
+            editor = new Id3TagEditorWindow(item.Path, ReleasePlayerForSave, RestorePlayerAfterSave) { Owner = this };
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The tags could not be loaded from this file:\n{item.Path}\n\n{ex.Message}",
+                "Edit song tags", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         if (editor.ShowDialog() == true && _current != null &&
             string.Equals(_current.Path, editor.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            var info = TrackInfoReader.Read(_current.Path, includePicture: true);
-            _current.Apply(info);
-            ShowNowPlaying(_current, info);
-            UpdateStatus();
+            try
+            {
+                var info = TrackInfoReader.Read(_current.Path, includePicture: true);
+                _current.Apply(info);
+                ShowNowPlaying(_current, info);
+                UpdateStatus();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"The tags were saved, but the updated metadata could not be reloaded.\n\n{ex.Message}",
+                    "Edit song tags", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
     }
 
@@ -1129,6 +1155,29 @@ public partial class MainWindow : Window
     {
         if (PlaylistBox.SelectedItem is not PlaylistItem item) return;
         OpenTagEditor(item);
+    }
+
+    // Context menu on a playlist row. The menu's DataContext is the row's PlaylistItem.
+    void PlaylistMenu_Play_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PlaylistItem item })
+            PlayIndex(_playlist.IndexOf(item));
+    }
+
+    void PlaylistMenu_Remove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PlaylistItem item }) return;
+        // Right-clicking a selected row keeps the multi-selection, so remove all of it;
+        // otherwise remove just the clicked row.
+        if (!PlaylistBox.SelectedItems.Contains(item))
+            PlaylistBox.SelectedItem = item;
+        RemoveSelected();
+    }
+
+    void PlaylistMenu_Info_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PlaylistItem item })
+            OpenTagEditor(item);
     }
 
     void AddFolder_Click(object sender, RoutedEventArgs e)
