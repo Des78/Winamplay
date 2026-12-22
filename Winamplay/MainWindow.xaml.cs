@@ -146,7 +146,7 @@ public partial class MainWindow : Window
     TrackAssignmentWindow CreateAssignmentWindow(PlaylistItem item, IReadOnlyList<PlaylistItem>? batch = null)
     {
         LoadCollectionIndexes();
-        bool Has(PlaylistItem track, LibraryLocation c) => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, track.Path) || SamePath(p, CollectionCopyPath(c, track.Path, track.AlbumArtist ?? track.Artist))) == true;
+        bool Has(PlaylistItem track, LibraryLocation c) => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, track.Path) || SamePath(p, CollectionCopyPath(c, track.Path, ArtistForFolder(track)))) == true;
         var tracks = batch ?? new[] { item };
         var known = _collections.Where(c => tracks.All(t => Has(t, c))).Select(c => c.Folder).ToList();
         var mixed = _collections.Where(c => tracks.Any(t => Has(t, c)) && tracks.Any(t => !Has(t, c))).Select(c => c.Folder).ToList();
@@ -167,7 +167,7 @@ public partial class MainWindow : Window
             var oldPath = item.Path; var wasCurrent = item == _current && (_isPlaying || _isPaused);
             var resumePosition = wasCurrent ? _player.Position : TimeSpan.Zero;
             var main = win.MainLocation!;
-            var folderArtist = item.AlbumArtist ?? item.Artist;
+            var folderArtist = ArtistForFolder(item);
             var destDir = Path.Combine(main.Folder, win.ArtistSubfolder ? SafeFolder(folderArtist) : "");
             var dest = Path.Combine(destDir, Path.GetFileName(oldPath));
             var mainChanged = !SamePath(oldPath, dest);
@@ -543,7 +543,7 @@ public partial class MainWindow : Window
         AlbumText.Text = string.Join("  ·  ",
             new[] { info.Artist, info.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var root = _mainFolders.FirstOrDefault(x => IsUnder(item.Path, x.Folder));
-        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, item.AlbumArtist ?? item.Artist))) == true).Select(c => c.Name);
+        var tags = _collections.Where(c => _collectionMembers.GetValueOrDefault(c.Folder)?.Any(p => SamePath(p, item.Path) || SamePath(p, CollectionCopyPath(c, item.Path, ArtistForFolder(item)))) == true).Select(c => c.Name);
         LocationButton.Content = string.Join("  ·  ", new[] { root?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)).Concat(tags));
         if (string.IsNullOrWhiteSpace(LocationButton.Content?.ToString())) LocationButton.Content = "Set locations";
 
@@ -562,6 +562,14 @@ public partial class MainWindow : Window
     }
 
     static bool IsUnder(string file, string folder) => !string.IsNullOrWhiteSpace(folder) && Path.GetFullPath(file).StartsWith(Path.GetFullPath(folder).TrimEnd('\\') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    static string? ArtistForFolder(PlaylistItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.AlbumArtist)) return item.AlbumArtist.Trim();
+        if (!string.IsNullOrWhiteSpace(item.Artist)) return item.Artist.Trim();
+        var title = Path.GetFileNameWithoutExtension(item.Path);
+        var separator = title.IndexOf('-');
+        return separator > 0 ? title[..separator].Trim() : null;
+    }
     static string CollectionCopyPath(LibraryLocation c, string mainPath, string? artist) => Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(artist) : "", Path.GetFileName(mainPath));
 
     static byte[]? FindFolderCover(string audioPath)
@@ -766,14 +774,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (editor.ShowDialog() == true && _current != null &&
-            string.Equals(_current.Path, editor.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (editor.ShowDialog() == true)
         {
             try
             {
-                var info = TrackInfoReader.Read(_current.Path, includePicture: true);
-                _current.Apply(info);
-                ShowNowPlaying(_current, info);
+                var info = TrackInfoReader.Read(item.Path, includePicture: true);
+                item.Apply(info);
+                if (_current == item) ShowNowPlaying(item, info);
                 UpdateStatus();
             }
             catch (Exception ex)
