@@ -16,7 +16,8 @@ public sealed class TrackAssignmentWindow : DialogWindow
     readonly CheckBox _artistSubfolder = new() { Content = "Artist sub-folder", Margin = new Thickness(0, 0, 0, 12) };
     readonly List<CheckBox> _checks = new();
     public TrackAssignmentWindow(IEnumerable<LibraryLocation> mains, IEnumerable<LibraryLocation> collections,
-        string currentMain, IEnumerable<string> selected, bool? currentArtistSubfolder = null, IEnumerable<string>? mixed = null) : base("Assign Track")
+        string currentMain, IEnumerable<string> selected, bool? currentArtistSubfolder = null, IEnumerable<string>? mixed = null,
+        string? fromLocationName = null) : base(string.IsNullOrWhiteSpace(fromLocationName) ? "ASSIGN TRACK" : $"ASSIGN TRACK - from {fromLocationName}")
     {
         Width = 400; SizeToContent = SizeToContent.Height;
         var root = new StackPanel { Margin = new Thickness(14) };

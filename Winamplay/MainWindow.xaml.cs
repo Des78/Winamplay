@@ -151,13 +151,26 @@ public partial class MainWindow : Window
         var known = _collections.Where(c => tracks.All(t => Has(t, c))).Select(c => c.Folder).ToList();
         var mixed = _collections.Where(c => tracks.Any(t => Has(t, c)) && tracks.Any(t => !Has(t, c))).Select(c => c.Folder).ToList();
         var currentMain = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Folder ?? "";
+        var fromLocationName = _mainFolders.Where(x => IsUnder(item.Path, x.Folder)).OrderByDescending(x => x.Folder.Length).FirstOrDefault()?.Name;
         bool? currentArtistSubfolder = null;
         if (!string.IsNullOrEmpty(currentMain))
         {
             var relative = Path.GetRelativePath(currentMain, item.Path);
             currentArtistSubfolder = !string.IsNullOrEmpty(Path.GetDirectoryName(relative));
         }
-        return new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder, mixed) { Owner = this };
+        if (currentArtistSubfolder != true && ArtistForFolder(item) is { Length: > 0 } artistName)
+        {
+            foreach (var folder in _mainFolders)
+            {
+                if (!string.IsNullOrEmpty(currentMain) && SamePath(folder.Folder, currentMain)) continue;
+                var existingMode = ExistingArtistFolderMode(folder, artistName);
+                if (existingMode == null) continue;
+                currentMain = folder.Folder;
+                currentArtistSubfolder = existingMode.Value;
+                break;
+            }
+        }
+        return new TrackAssignmentWindow(_mainFolders, _collections, currentMain, known, currentArtistSubfolder, mixed, fromLocationName) { Owner = this };
     }
 
     async Task ApplyAssignmentAsync(PlaylistItem item, TrackAssignmentWindow win)
@@ -569,6 +582,23 @@ public partial class MainWindow : Window
         var title = Path.GetFileNameWithoutExtension(item.Path);
         var separator = title.IndexOf('-');
         return separator > 0 ? title[..separator].Trim() : null;
+    }
+    static bool? ExistingArtistFolderMode(LibraryLocation location, string artist)
+    {
+        try
+        {
+            if (Directory.Exists(Path.Combine(location.Folder, SafeFolder(artist)))) return true;
+            var foundAtRoot = Directory.EnumerateFiles(location.Folder, "*", SearchOption.TopDirectoryOnly)
+                .Where(IsAudioFile)
+                .Any(path =>
+                {
+                    var name = Path.GetFileNameWithoutExtension(path);
+                    return name.StartsWith(artist, StringComparison.OrdinalIgnoreCase)
+                        && (name.Length == artist.Length || name[artist.Length] is ' ' or '-' or '_');
+                });
+            return foundAtRoot ? false : null;
+        }
+        catch { return null; }
     }
     static string CollectionCopyPath(LibraryLocation c, string mainPath, string? artist) => Path.Combine(c.Folder, c.GroupByArtist ? SafeFolder(artist) : "", Path.GetFileName(mainPath));
 

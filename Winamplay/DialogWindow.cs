@@ -26,7 +26,7 @@ public class DialogWindow : Window
         close.Click += (_, _) => Close();
         var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
         label.Children.Add(new Image { Source = TryIcon(), Width = 16, Height = 16, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
-        label.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontWeight = FontWeights.Bold, FontSize = 10.5, Foreground = Brush("#9A9EA8"), VerticalAlignment = VerticalAlignment.Center });
+        label.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold, FontSize = 10.5, Foreground = Brush("#9A9EA8"), VerticalAlignment = VerticalAlignment.Center });
         var bar = new Grid { Background = Brush("#1B1C22"), Height = 26 };
         bar.Children.Add(label);
         bar.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { close } });
